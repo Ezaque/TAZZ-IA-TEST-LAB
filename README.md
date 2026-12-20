@@ -1,30 +1,35 @@
-# TAZZ IA | Test Lab
+# TAZZ IA · Test Lab V4
 
-Central pessoal de experimentos e benchmarking de ferramentas de inteligência artificial.
+Central pessoal para registrar experimentos com IA e comparar execuções. HTML, CSS e JavaScript, sem instalação de dependências.
 
-## Funcionalidades
+## Como começar
 
-- Cadastro de testes, prompts, objetivos, modelos e avaliações.
-- Comparação de diferentes execuções e ferramentas.
-- Evidências visuais: prints e imagens de até 5 MB.
-- Anexos de código HTML, CSS, JavaScript e Java de até 5 MB por arquivo.
-- Visualização de código sem execução automática.
-- Exportação e importação de backups JSON.
+Abra **index.html** ou, na pasta do projeto, execute `python -m http.server 8080 --bind 127.0.0.1` e acesse http://127.0.0.1:8080/. Para usar captura de tela e área de transferência, prefira localhost ou HTTPS. A permissão depende do navegador.
 
-## Executar
+Em **Meus dados**, crie um teste e registre duas execuções. Em **Comparar**, selecione o experimento, depois A e B. Cada nota preenchida entre 0 e 100 entra na média com o mesmo peso. O indicador B − A representa pontos, sem inferência estatística. A média geral mistura tarefas diferentes. Para avaliar o mesmo objetivo, use o recorte por teste.
 
-Abra o arquivo index.html no navegador ou sirva a pasta com um servidor estático:
+## Quatro versões
 
-    python -m http.server 8080
+| Entrada | Fluxo inicial |
+| --- | --- |
+| [Integrada](index.html) | Painel geral, testes recentes, médias e comparação |
+| [Dev sênior](dev.html) | Tabela por execução, arquivos, modelos e exportação CSV |
+| [UI/UX](ux.html) | Quadro por etapa com atalhos de edição e registro |
+| [Web design](web.html) | Galeria de imagens e capas por categoria |
 
-Acesse http://localhost:8080.
+O seletor de versões permite alternar no mesmo arquivo. Os quatro pontos de entrada compartilham a lógica. Em **Testes**, use busca, filtros e ordenação para escolher entre lista, quadro, galeria e tabela.
 
-## Estrutura
+## Dados e migração
 
-- index.html: interface e estrutura.
-- style.css: design system e componentes responsivos.
-- app.js: lógica, armazenamento e comparativos.
+- A V3 somava exemplos ao desempenho real. Agora os conjuntos são separados e todo teste novo vai para **Meus dados**. Duplique uma estrutura de exemplo para começar sem copiar notas.
+- Os dados ficam no navegador (IndexedDB, com alternativa limitada em localStorage). Não há sincronização, conta, execução automática de IA ou envio dos registros ao GitHub. Use apenas uma aba para editar por vez.
+- Antes de trocar de endereço, arquivo ou navegador, exporte o JSON na versão antiga. Em **Backup** na nova versão, importe o JSON. Mesclar adiciona os testes e pode duplicá-los. Substituir requer confirmação. O JSON contém todos os anexos e pode incluir conteúdo privado.
+- Imagens e arquivos de código aceitam até 5 MiB por arquivo. Código é exibido como texto. O CSV contém resultados sem anexos e não substitui o backup.
+- A exclusão pode ser desfeita na mesma sessão até a próxima alteração. A gravação ainda usa o conjunto completo de dados. Para muitas imagens, recomenda-se guardar anexos separadamente em uma próxima versão.
 
-Os registros são armazenados localmente no navegador. Não há backend nem sincronização entre dispositivos. Faça backup antes de trocar de navegador ou endereço. A captura direta de tela depende do suporte e da permissão do navegador.
+## Manutenção
 
-Desenvolvido para a TAZZ IA.
+- `core.js` reúne regras de cálculo, pareamento, validação e exportação.
+- `app.js` reúne interface, evidências, persistência e navegação.
+- `style.css` define identidade visual, responsividade e foco.
+- Rode `node --test test.cjs` com Node 20 ou posterior. Os testes de renderização usam um ambiente simulado. Verifique também teclado, responsividade, captura e restauração em um navegador real.

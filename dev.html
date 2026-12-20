@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d0c">
+  <title>TAZZ IA • Test Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="dev">
+  <a class="skip" href="#app">Pular para o conteúdo</a>
+  <header><div class="bar">
+    <button class="brand" data-view="dash" aria-label="TAZZ IA Test Lab, início"><i></i><b>TAZZ<span> IA</span></b><em>Test Lab</em></button>
+    <nav aria-label="Menu principal" id="nav"></nav>
+    <div class="menu">
+      <button id="backup" class="outline" aria-label="Dados e backup" title="Dados e backup"></button>
+      <button id="versions" class="outline" aria-label="Trocar versão" title="Trocar versão"></button>
+    </div>
+  </div></header>
+  <main id="app" tabindex="-1" aria-live="polite">Carregando testes…</main>
+  <dialog id="modal" aria-labelledby="modalTitle"><form id="form">
+    <div class="modal-head"><div><p class="eyebrow" id="modalEyebrow"></p><h2 id="modalTitle"></h2></div>
+    <button type="button" class="icon-btn" id="closeModal" aria-label="Fechar">×</button></div>
+    <div id="fields"></div><div class="modal-foot"><button type="button" id="cancel" class="outline">Cancelar</button><button class="primary" id="save">Salvar</button></div>
+  </form></dialog>
+  <dialog id="options" aria-labelledby="optionsTitle"></dialog>
+  <input id="importFile" type="file" accept=".json" hidden>
+  <div id="toast" role="status"></div>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,30 +1,52 @@
+'use strict';
 const $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), key='tazz-test-lab-v1';
 const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-const today=()=>new Date().toLocaleDateString('en-CA');
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 const sample=[{id:'demo1',title:'Geração de interface futurista',category:'Design / UI',type:'Comparação',status:'Concluído',date:'2026-12-18',objective:'Avaliar fidelidade visual, composição e aderência ao briefing de uma interface futurista minimalista.',prompt:'Crie uma interface de dashboard com vidro fosco, fundo preto e detalhes verde neon.',demo:true,runs:[{id:'d1',tool:'ChatGPT',model:'Exemplo',label:'Prompt original',score:84,result:'Boa estrutura visual e hierarquia. Alguns detalhes do briefing foram omitidos.'},{id:'d2',tool:'ChatGPT',model:'Exemplo',label:'Prompt refinado',score:93,result:'Melhor consistência visual, contraste e organização dos elementos.'},{id:'d3',tool:'Gemini',model:'Exemplo',label:'Prompt original',score:81,result:'Composição equilibrada, porém o efeito de vidro ficou pouco evidente.'},{id:'d4',tool:'Gemini',model:'Exemplo',label:'Prompt refinado',score:88,result:'Evolução no contraste e na definição dos painéis.'}]},{id:'demo2',title:'Criação de landing page responsiva',category:'Código',type:'Individual',status:'Em andamento',date:'2026-12-17',objective:'Verificar a capacidade de gerar uma página funcional e responsiva.',prompt:'Crie uma landing page responsiva em HTML, CSS e JS.',demo:true,runs:[{id:'d5',tool:'Claude',model:'Exemplo',label:'Execução 1',score:91,result:'Código organizado, estrutura semântica e responsividade adequada.'}]},{id:'demo3',title:'Geração de imagens com referência',category:'Imagem',type:'Comparação',status:'Planejado',date:'2026-12-16',objective:'Medir fidelidade à referência e qualidade estética.',prompt:'',demo:true,runs:[]}];
+sample.push(
+  {id:'demo4',title:'Roteiro de vídeo para redes sociais',category:'Texto',type:'Comparação',status:'Concluído',date:'2026-12-15',demo:true,objective:'Comparar clareza e ritmo de roteiros de 30 segundos.',prompt:'Apresente uma dica de JavaScript em 30 segundos.',runs:[
+    {id:'d6',tool:'Claude',label:'Versão direta',score:86,result:'Abertura curta e exemplo claro.'},
+    {id:'d7',tool:'Gemini',label:'Versão narrativa',score:82,result:'Boa analogia, mas o roteiro passa do tempo.'}]},
+  {id:'demo5',title:'Revisão de código JavaScript',category:'Código',type:'Individual',status:'Em andamento',date:'2026-12-14',demo:true,objective:'Verificar se a explicação ajuda um iniciante.',runs:[
+    {id:'d8',tool:'Copilot',label:'Primeira revisão',score:79,result:'A correção funciona, mas faltam exemplos.'}]}
+);
 let tests=sample,db=null,legacy=null;
 try{legacy=JSON.parse(localStorage.getItem(key));if(Array.isArray(legacy))tests=legacy}catch{}
 function openDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB){reject(Error('IndexedDB indisponível'));return}let req=indexedDB.open('tazz-test-lab-storage',1);req.onupgradeneeded=()=>req.result.createObjectStore('workspace');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Banco bloqueado'))})}
-function dbRead(){return new Promise((resolve,reject)=>{let req=db.transaction('workspace','readonly').objectStore('workspace').get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-function dbWrite(value){return new Promise((resolve,reject)=>{let tx=db.transaction('workspace','readwrite');tx.objectStore('workspace').put(value,key);tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(tx.error)})}
-async function initialize(){try{db=await openDB();let saved=await dbRead();if(Array.isArray(saved)){tests=saved}else if(legacy){await dbWrite(legacy)} }catch{db=null;toast('Armazenamento de imagens limitado neste navegador.')}render()}
+// Read the revision alongside the data. A stale tab must not overwrite a newer save.
+let revision=0;
+function dbRead(){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('workspace','readonly');
+    const store=tx.objectStore('workspace');
+    const data=store.get(key), rev=store.get(key+'-rev');
+    tx.oncomplete=()=>{ revision=rev.result??0; resolve(data.result) };
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+function dbWrite(value){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('workspace','readwrite');
+    const store=tx.objectStore('workspace');
+    const check=store.get(key+'-rev');
+    let conflict=false;
+    check.onsuccess=()=>{
+      if((check.result??0)!==revision){conflict=true;tx.abort();return}
+      store.put(value,key);
+      store.put(revision+1,key+'-rev');
+    };
+    tx.oncomplete=()=>{revision++;resolve()};
+    tx.onabort=()=>reject(conflict?Error('conflict'):tx.error);
+  });
+}
 let view='dash',selected=null,query='',filter='Todos',compareId=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeURL=v=>{try{let u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};
 const formatDate=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—';
-const avg=rs=>{let a=rs.filter(r=>r.score!==''&&r.score!=null&&Number.isFinite(Number(r.score)));return a.length?Math.round(a.reduce((s,r)=>s+Number(r.score),0)/a.length):null};
 const getRuns=()=>tests.flatMap(t=>t.runs);
-const benchmark=(source=tests)=>{let m=new Map;source.flatMap(t=>t.runs).forEach(r=>{let k=r.tool.trim();let norm=k.toLowerCase();if(!m.has(norm))m.set(norm,{name:k,runs:[]});m.get(norm).runs.push(r)});return [...m.values()].map(x=>({...x,average:avg(x.runs)})).sort((a,b)=>(b.average??-1)-(a.average??-1))};
 const statusClass=s=>s==='Concluído'?'done':s==='Em andamento'?'running':'';
 const pill=s=>'<span class="pill '+statusClass(s)+'">'+esc(s)+'</span>';
-async function save(next){try{if(db){await dbWrite(next)}else{localStorage.setItem(key,JSON.stringify(next))}tests=next;return true}catch{toast('Não foi possível salvar. Verifique o espaço disponível ou exporte um backup.');return false}}
-let toastTimer;function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),4500)}
-function page(title,sub,action='',eyebrow='TAZZ IA / TEST LAB'){return '<div class="page-head"><div><p class="eyebrow">'+eyebrow+'</p><h1>'+title+'</h1><p class="muted">'+sub+'</p></div>'+action+'</div>'}
-const newButton='<button class="primary" data-act="new">＋ Novo teste</button>';
-const demoNote=()=>tests.some(t=>t.demo)?'<div class="demo-note"><span>Modo de demonstração: resultados e notas fictícios. Cadastre seus próprios testes.</span><button data-act="clear-demo">Remover exemplos</button></div>':'';
-function metric(label,value,icon,desc){return '<div class="glass metric"><div class="mini">'+label+'<span>'+icon+'</span></div><strong>'+value+'</strong><small>'+desc+'</small></div>'}
-function chart(source=tests){let data=benchmark(source);return data.length?'<div class="chart">'+data.map(t=>'<div class="chart-row"><div class="chart-top"><b>'+esc(t.name)+'</b><span>'+(t.average===null?'Sem nota':t.average+'/100')+'</span></div><div class="track"><i style="width:'+(t.average??0)+'%"></i></div><small class="muted">'+t.runs.length+' execução(ões)</small></div>').join('')+'</div><p class="chart-note">Média das notas registradas por ferramenta. Execuções sem nota não entram na média.</p>':'<div class="empty">Nenhum resultado registrado ainda.</div>'}
-function row(t){return '<div class="test-row" role="button" tabindex="0" data-act="detail" data-id="'+t.id+'"><div class="test-icon">'+(t.type==='Comparação'?'⇄':'◈')+'</div><div class="test-meta"><b>'+esc(t.title)+'</b><small>'+esc(t.category)+' · '+t.runs.length+' resultados · '+formatDate(t.date)+'</small></div>'+pill(t.status)+'</div>'}
+const avg=Lab.mean;
 const codeLimit=5*1024*1024;
 const codeExt=/\.(html?|css|js|mjs|cjs|java)$/i;
 const codeLanguage=name=>{let ext=String(name).split('.').pop().toLowerCase();return ext==='html'||ext==='htm'?'HTML':ext==='css'?'CSS':ext==='java'?'Java':'JS'};
@@ -35,31 +57,24 @@ function codeFileRow(f,actions){let lang=codeLanguage(f.name);return '<div class
 function codeList(owner,t,r){let fs=codesOf(owner);return fs.length?'<div class="code-section"><h3>Arquivos de código · '+fs.length+'</h3><div class="code-list">'+fs.map((f,i)=>{let attrs=' data-id="'+esc(t.id)+'" data-run="'+esc(r?.id||'')+'" data-file="'+i+'"';return codeFileRow(f,'<button class="text-btn" data-act="view-code"'+attrs+'>Visualizar</button><button class="text-btn" data-act="download-code"'+attrs+'>Baixar</button>')}).join('')+'</div></div>':''}
 function codeEditor(title,files){let entries=codesOf({codeFiles:files}).map(f=>({...f})),pending=false;
 let container=document.createElement('section');container.className='code-editor';
-container.innerHTML='<label>'+esc(title)+'</label><div class="code-drop" tabindex="0"><strong>Anexe os arquivos do projeto</strong><p class="hint">HTML, CSS, JavaScript e Java · até 5 MB por arquivo</p><button type="button" class="outline choose-code">＋ Adicionar arquivos</button><input class="code-input" type="file" accept=".html,.htm,.css,.js,.mjs,.cjs,.java" multiple hidden></div><details class="code-paste"><summary>Colar código manualmente</summary><label>Nome do arquivo</label><input class="paste-filename" placeholder="index.html, style.css, app.js..."><label>Conteúdo</label><textarea class="paste-source" placeholder="Cole o código aqui..."></textarea><button class="outline add-pasted" type="button">Adicionar código</button></details><div class="code-list"></div>';
+container.innerHTML='<label>'+esc(title)+'</label><div class="code-drop" tabindex="0"><strong>Anexe os arquivos do projeto</strong><p class="hint">HTML, CSS, JavaScript e Java · até 5 MB por arquivo</p><button type="button" class="outline choose-code">＋ Adicionar arquivos</button><input class="code-input" type="file" accept=".html,.htm,.css,.js,.mjs,.cjs,.java" multiple hidden></div><details class="code-paste"><summary>Colar código manualmente</summary><label for="pasteName">Nome do arquivo</label><input id="pasteName" class="paste-filename" placeholder="index.html, style.css, app.js..."><label for="pasteSource">Conteúdo</label><textarea id="pasteSource" class="paste-source" placeholder="Cole o código aqui..."></textarea><button class="outline add-pasted" type="button">Adicionar código</button></details><div class="code-list"></div>';
 $('#fields').append(container);
 let list=container.querySelector('.code-list'),drop=container.querySelector('.code-drop'),input=container.querySelector('.code-input');
 function refresh(){list.innerHTML=entries.length?entries.map((f,i)=>codeFileRow(f,'<button type="button" class="text-btn danger" data-remove-code="'+i+'">Remover</button>')).join(''):'<p class="hint">Nenhum arquivo de código anexado.</p>'}
-function add(name,content){name=String(name).trim();if(!codeExt.test(name)){toast('Use arquivos .html, .css, .js ou .java.');return false}if(new Blob([content]).size>codeLimit){toast('Cada arquivo deve ter até 5 MB.');return false}entries.push({name,content});refresh();return true}
+function add(name,content){name=String(name).trim();if(!Lab.validFiles([{name,content:''}])){toast('Use arquivos .html, .css, .js ou .java.');return false}if(new Blob([content]).size>codeLimit){toast('Cada arquivo deve ter até 5 MB.');return false}entries.push({name,content});refresh();return true}
 async function addFiles(fileList){if(pending)return;pending=true;try{for(let file of fileList){if(!codeExt.test(file.name)||file.size>codeLimit){toast('Arquivo ignorado: '+file.name+' (formato ou tamanho inválido).');continue}try{add(file.name,await file.text())}catch{toast('Não foi possível ler '+file.name)}}}finally{pending=false;input.value=''}}
 container.querySelector('.choose-code').onclick=()=>input.click();input.onchange=()=>addFiles([...input.files]);drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');addFiles([...e.dataTransfer.files])};
 list.onclick=e=>{let b=e.target.closest('[data-remove-code]');if(b){entries.splice(Number(b.dataset.removeCode),1);refresh()}};
 container.querySelector('.add-pasted').onclick=()=>{let n=container.querySelector('.paste-filename'),c=container.querySelector('.paste-source');if(!c.value.trim()){toast('Cole o código antes de adicionar.');return}if(add(n.value,c.value)){n.value='';c.value='';toast('Código adicionado.')}};
-refresh();return {get files(){return entries},get busy(){return pending}}}
+refresh();return {get draft(){return !!container.querySelector('.paste-source').value.trim()},get files(){return entries},get busy(){return pending}}}
 function downloadCode(f){let url=URL.createObjectURL(new Blob([f.content],{type:'text/plain;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 function showCode(f){let d=document.createElement('dialog');d.className='code-viewer';d.innerHTML='<div class="section-head"><div><p class="eyebrow">'+codeLanguage(f.name)+'</p><h2>'+esc(f.name)+'</h2><span class="hint">'+formatSize(new Blob([f.content]).size)+' · '+f.content.split('\n').length+' linhas</span></div><button class="icon-btn close-code" aria-label="Fechar código">×</button></div><pre><code></code></pre><p class="hint code-truncated" hidden>Prévia limitada às primeiras 100 mil posições. Baixe para ver o arquivo completo.</p><div class="actions"><button class="outline copy-code">Copiar código</button><button class="primary download-code">Baixar arquivo</button></div>';
 d.querySelector('code').textContent=f.content.slice(0,100000);if(f.content.length>100000)d.querySelector('.code-truncated').hidden=false;d.querySelector('.close-code').onclick=()=>d.close();d.querySelector('.download-code').onclick=()=>downloadCode(f);d.querySelector('.copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(f.content);toast('Código copiado.')}catch{toast('Não foi possível copiar automaticamente. Selecione o texto ou baixe o arquivo.')}};document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()}
-function resultCard(r,t,editing=true){return '<article class="result"><div class="result-head"><div><b>'+esc(r.label)+'</b><div class="hint">'+esc(r.tool)+(r.model?' · '+esc(r.model):'')+'</div></div><span class="score">'+(r.score!==''&&r.score!=null?esc(r.score)+'/100':'—')+'</span></div>'+(r.result?'<p>'+esc(r.result)+'</p>':'<p>Sem observações.</p>')+(r.image&&/^data:image\/(png|jpe?g|webp|gif);base64,/.test(r.image)?'<div class="evidence-image"><button class="image-button" data-act="zoom" data-id="'+t.id+'" data-run="'+r.id+'" aria-label="Ampliar evidência"><img alt="Evidência de '+esc(r.label)+'" src="'+esc(r.image)+'"></button></div><div class="evidence-caption"><span>'+esc(r.imageName||'Imagem do resultado')+'</span><button class="text-btn" data-act="zoom" data-id="'+t.id+'" data-run="'+r.id+'">Ampliar</button></div>':'')+(safeURL(r.link)?'<a href="'+esc(safeURL(r.link))+'" target="_blank" rel="noopener noreferrer">Abrir evidência ↗</a>':'')+codeList(r,t,r)+(r.runPrompt?'<details><summary class="hint">Prompt utilizado</summary><p>'+esc(r.runPrompt)+'</p></details>':'')+(editing?'<div class="actions"><button class="outline" data-act="edit-run" data-id="'+t.id+'" data-run="'+r.id+'">Editar</button><button class="text-btn danger" data-act="delete-run" data-id="'+t.id+'" data-run="'+r.id+'">Excluir</button></div>':'')+'</article>'}
-function groups(t,editing=true){let m=new Map;t.runs.forEach(r=>{let k=r.tool.trim().toLowerCase();if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return m.size?[...m.values()].map(rs=>'<section class="glass panel group"><div class="section-head"><h3>'+esc(rs[0].tool)+'</h3><span class="pill">'+rs.length+' execução(ões) · '+(avg(rs)===null?'sem nota':'média '+avg(rs)+'/100')+'</span></div><div class="preview-grid">'+rs.map(r=>resultCard(r,t,editing)).join('')+'</div></section>').join(''):'<div class="empty">Adicione a primeira execução para começar a comparar os resultados.</div>'}
-function dashboard(){let rs=getRuns(),top=tests.find(t=>t.type==='Comparação'&&t.runs.length>1);return page('Central de experimentos','Organize, analise e compare suas experiências com inteligência artificial.',newButton)+demoNote()+'<div class="metrics">'+metric('Testes registrados',tests.length,'◈','Experimentos no laboratório')+metric('Execuções',rs.length,'▤','Resultados documentados')+metric('Ferramentas',benchmark().length,'◉','IAs e plataformas testadas')+metric('Nota média',avg(rs)===null?'—':avg(rs)+'/100','⌁','Avaliação de todas as execuções')+'</div><div class="grid-main"><section class="glass panel"><div class="section-head"><h2>Testes recentes</h2><button class="text-btn" data-view="tests">Ver todos</button></div><div class="list">'+(tests.length?[...tests].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(row).join(''):'<div class="empty">Nenhum teste cadastrado. Crie um novo experimento.</div>')+'</div></section><section class="glass panel"><div class="section-head"><h2>Desempenho geral</h2><span class="pill">Nota média</span></div>'+chart()+'</section></div>'+(top?'<section class="glass panel featured"><div class="section-head"><div><p class="eyebrow">COMPARATIVO EM DESTAQUE</p><h2>'+esc(top.title)+'</h2></div><button class="text-btn" data-act="detail" data-id="'+top.id+'">Ver teste</button></div><div class="preview-grid">'+top.runs.filter(r=>r.tool.toLowerCase()===top.runs[0].tool.toLowerCase()).slice(0,2).map(r=>resultCard(r,top,false)).join('')+'</div></section>':'')}
-function testCards(){let ts=tests.filter(t=>(filter==='Todos'||t.status===filter)&&[t.title,t.category,t.objective,...t.runs.map(r=>r.tool)].join(' ').toLowerCase().includes(query.toLowerCase()));return ts.length?ts.map(t=>'<article class="glass test-card"><div class="test-card-top"><span class="pill">'+esc(t.type)+'</span>'+pill(t.status)+'</div><h2>'+esc(t.title)+'</h2><p class="muted">'+esc(t.objective)+'</p><div class="hint">'+esc(t.category)+' · '+formatDate(t.date)+(t.demo?' · Exemplo':'')+'</div><div class="card-foot"><span>'+t.runs.length+' resultado(s)</span><button class="outline" data-act="detail" data-id="'+t.id+'">Abrir teste</button></div></article>').join(''):'<div class="empty">Nenhum teste encontrado.</div>'}
-function listPage(){return page('Meus testes','Gerencie os objetivos, prompts e evidências de cada experimento.',newButton)+demoNote()+'<div class="toolbar"><input class="search" id="search" placeholder="Buscar teste, ferramenta ou objetivo..." value="'+esc(query)+'"><select id="filter">'+['Todos','Planejado','Em andamento','Concluído'].map(x=>'<option '+(filter===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div><div class="cards" id="cards">'+testCards()+'</div>'}
-function detail(t){return '<div class="detail-top"><button class="text-btn" data-view="tests">‹ Meus testes</button></div>'+page(esc(t.title),esc(t.category)+' · '+esc(t.type)+' · '+formatDate(t.date),'<button class="primary" data-act="add-run" data-id="'+t.id+'">＋ Registrar resultado</button>')+'<div class="actions" style="margin:0 0 20px">'+pill(t.status)+(t.demo?'<span class="pill demo">Exemplo fictício</span>':'')+'<button class="outline" data-act="edit" data-id="'+t.id+'">Editar teste</button><button class="text-btn danger" data-act="delete" data-id="'+t.id+'">Excluir teste</button></div><div class="detail-grid"><section class="glass"><h3>Objetivo</h3><p>'+esc(t.objective)+'</p></section><section class="glass"><h3>Prompt / metodologia</h3><p>'+esc(t.prompt||'Não definido.')+'</p></section></div>'+(codesOf(t).length?'<section class="glass test-code">'+codeList(t,t)+'</section>':'')+'<div class="section-head"><h2>Resultados por ferramenta</h2><span class="pill">'+t.runs.length+' execuções</span></div>'+groups(t)+'<section class="glass panel group"><div class="section-head"><h2>Comparativo deste teste</h2></div>'+chart([t])+'</section>'}
-function compare(){let comparables=tests.filter(t=>t.runs.length),t=comparables.find(x=>x.id===compareId)||comparables[0];if(t)compareId=t.id;return page('Comparativos','Analise as variações de cada ferramenta e o resultado geral.')+demoNote()+'<section class="glass panel"><div class="section-head"><h2>Benchmark geral</h2><span class="pill">Todas as execuções</span></div>'+chart()+'</section><section class="glass panel group"><h2>Comparação por experimento</h2><p class="muted">Selecione um teste para visualizar os resultados agrupados pela mesma IA.</p>'+(t?'<select id="compareSelect" class="compare-select">'+comparables.map(x=>'<option value="'+x.id+'" '+(x.id===t.id?'selected':'')+'>'+esc(x.title)+'</option>').join('')+'</select>'+groups(t,false)+'<div class="glass panel group"><h3>Comparativo entre ferramentas</h3><br>'+chart([t])+'</div>':'<div class="empty">Registre resultados em um teste primeiro.</div>')+'</section>'}
-function toolsPage(){let bs=benchmark();return page('Ferramentas avaliadas','Histórico e desempenho consolidado de cada IA cadastrada.')+demoNote()+'<div class="cards">'+(bs.length?bs.map(b=>'<article class="glass tool-card"><div class="section-head"><div class="test-icon">◉</div><span class="pill">Ferramenta</span></div><h2>'+esc(b.name)+'</h2><p class="muted">'+esc([...new Set(b.runs.map(r=>r.model).filter(Boolean))].join(', ')||'Modelo não informado')+'</p><div class="metrics-inline"><div><b>'+b.runs.length+'</b><small>Execuções</small></div><div><b>'+(b.average===null?'—':b.average+'/100')+'</b><small>Nota média</small></div></div><div class="actions"><button class="outline" data-act="tool-tests" data-tool="'+esc(b.name)+'">Ver testes</button></div></article>').join(''):'<div class="empty">As ferramentas aparecem quando você registra resultados.</div>')+'</div>'}
-function render(){let t=tests.find(x=>x.id===selected);if(view==='detail'&&!t)view='tests';let labels={dash:'Visão geral',tests:'Meus testes',compare:'Comparativos',tools:'Ferramentas',detail:'Detalhes do teste'};$('#crumb').textContent=labels[view];document.querySelectorAll('.nav').forEach(n=>{let active=n.dataset.view===(view==='detail'?'tests':view);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});app.innerHTML=view==='dash'?dashboard():view==='tests'?listPage():view==='detail'?detail(t):view==='compare'?compare():toolsPage();$('#search')?.addEventListener('input',e=>{query=e.target.value;$('#cards').innerHTML=testCards()});$('#filter')?.addEventListener('change',e=>{filter=e.target.value;$('#cards').innerHTML=testCards()});$('#compareSelect')?.addEventListener('change',e=>{compareId=e.target.value;render()})}
-function go(v){view=v;render();window.scrollTo(0,0)}
-function openTest(t){$('#form').onpaste=null;$('#modalTitle').textContent=t?'Editar teste':'Novo teste';$('#modalEyebrow').textContent='EXPERIMENTO';let opt=(xs,sel)=>xs.map(x=>'<option '+(x===sel?'selected':'')+'>'+x+'</option>').join('');$('#fields').innerHTML='<label for="title">Nome do teste</label><input id="title" name="title" required maxlength="120" placeholder="Ex.: Geração de imagem por referência" value="'+esc(t?.title)+'"><div class="field-row"><div><label for="category">Categoria</label><input id="category" name="category" required list="categories" value="'+esc(t?.category)+'" placeholder="Imagem, código, texto..."><datalist id="categories"><option>Imagem</option><option>Código</option><option>Design / UI</option><option>Texto</option><option>Vídeo</option><option>Áudio</option><option>Automação</option></datalist></div><div><label for="date">Data</label><input id="date" name="date" type="date" required value="'+esc(t?.date||today())+'"></div></div><div class="field-row"><div><label for="type">Tipo</label><select id="type" name="type">'+opt(['Individual','Comparação'],t?.type)+'</select></div><div><label for="status">Status</label><select id="status" name="status">'+opt(['Planejado','Em andamento','Concluído'],t?.status)+'</select></div></div><label for="objective">Objetivo</label><textarea id="objective" name="objective" required placeholder="O que pretende avaliar?">'+esc(t?.objective)+'</textarea><label for="prompt">Prompt / metodologia</label><textarea id="prompt" name="prompt" placeholder="Instruções, condições e critérios do teste">'+esc(t?.prompt)+'</textarea>';let code=codeEditor('Arquivos de referência (opcional)',codesOf(t));$('#form').onsubmit=async e=>{e.preventDefault();if(code.busy){toast('Aguarde a leitura dos arquivos.');return}let d=Object.fromEntries(new FormData(e.target));let n={...t,...d,id:t?.id||uid(),runs:t?.runs||[],codeFiles:code.files};if(await save(tests.filter(x=>x.id!==n.id).concat(n))){modal.close();selected=n.id;go('detail');toast('Teste salvo.')}};modal.showModal()}
-function openRun(t,r){$('#modalTitle').textContent=r?'Editar resultado':'Registrar resultado';$('#modalEyebrow').textContent=t.title;$('#fields').innerHTML='<div class="field-row"><div><label for="tool">Ferramenta / IA</label><input id="tool" name="tool" required list="ais" value="'+esc(r?.tool)+'" placeholder="ChatGPT, Gemini..."><datalist id="ais">'+[...new Set(['ChatGPT','Gemini','Claude','Copilot','Midjourney','Grok',...getRuns().map(x=>x.tool)])].map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></div><div><label for="model">Modelo / versão</label><input id="model" name="model" value="'+esc(r?.model)+'" placeholder="Opcional"></div></div><div class="field-row"><div><label for="label">Nome da execução</label><input id="label" name="label" required value="'+esc(r?.label||'Execução '+(t.runs.length+1))+'"></div><div><label for="score">Nota (0–100)</label><input id="score" name="score" type="number" min="0" max="100" step="1" value="'+esc(r?.score)+'" placeholder="Opcional"></div></div><label for="result">Resultado / avaliação</label><textarea id="result" name="result" placeholder="Descreva o resultado, pontos fortes e falhas.">'+esc(r?.result)+'</textarea><label for="runPrompt">Prompt específico (opcional)</label><textarea id="runPrompt" name="runPrompt" placeholder="Registre a variação do prompt">'+esc(r?.runPrompt)+'</textarea><label for="link">Link da evidência (opcional)</label><input id="link" name="link" type="url" value="'+esc(r?.link)+'" placeholder="https://..."><label for="image">Print / imagem do resultado (opcional)</label><div class="evidence-drop" id="drop" tabindex="0" aria-label="Área de envio de imagem"><strong>Cole um print da tela ou envie uma imagem</strong><p class="hint">Ctrl + V, arraste um arquivo ou escolha uma imagem. PNG, JPG, WEBP ou GIF · até 5 MB.</p><div class="evidence-actions"><button class="outline" type="button" id="chooseImage">Escolher imagem</button><button class="outline" type="button" id="pasteImage">Colar print</button><button class="outline" type="button" id="captureImage">Capturar tela</button></div><input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><div id="evidencePreview" class="evidence-preview"></div></div>';let image=r?.image||'',imageName=r?.imageName||'',busy=false;let code=codeEditor('Arquivos de código do resultado (opcional)',codesOf(r));
+function resultCard(r,t,editing=true){return '<article class="result"><div class="result-head"><div><b>'+esc(r.label)+'</b><div class="hint">'+esc(r.tool)+(r.model?' · '+esc(r.model):'')+'</div></div><span class="score">'+(r.score!==''&&r.score!=null?esc(r.score)+'/100':'—')+'</span></div>'+(r.result?'<p>'+esc(r.result)+'</p>':'')+(r.image&&/^data:image\/(png|jpe?g|webp|gif);base64,/.test(r.image)?'<div class="evidence-image"><button class="image-button" data-act="zoom" data-id="'+t.id+'" data-run="'+r.id+'" aria-label="Ampliar evidência"><img alt="Evidência de '+esc(r.label)+'" src="'+esc(r.image)+'"></button></div><div class="evidence-caption"><span>'+esc(r.imageName||'Imagem do resultado')+'</span><button class="text-btn" data-act="zoom" data-id="'+t.id+'" data-run="'+r.id+'">Ampliar</button></div>':'')+(safeURL(r.link)?'<a href="'+esc(safeURL(r.link))+'" target="_blank" rel="noopener noreferrer">Abrir evidência ↗</a>':'')+codeList(r,t,r)+(r.runPrompt?'<details><summary class="hint">Prompt utilizado</summary><p>'+esc(r.runPrompt)+'</p></details>':'')+(editing?'<div class="actions"><button class="outline" data-act="edit-run" data-id="'+t.id+'" data-run="'+r.id+'">Editar</button><button class="text-btn danger" data-act="delete-run" data-id="'+t.id+'" data-run="'+r.id+'">Excluir</button></div>':'')+'</article>'}
+function groups(t,editing=true){let m=new Map;t.runs.forEach(r=>{let k=Lab.fold(r.tool);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return m.size?[...m.values()].map(rs=>'<section class="glass panel group"><div class="section-head"><h3>'+esc(rs[0].tool)+'</h3><span class="pill">'+rs.length+' execuções · '+(avg(rs)===null?'sem nota':'média '+avg(rs)+'/100')+'</span></div><div class="preview-grid">'+rs.map(r=>resultCard(r,t,editing)).join('')+'</div></section>').join(''):'<div class="empty">Adicione a primeira execução para começar a comparar os resultados.</div>'}
+function detail(t){return '<div class="detail-top"><button class="text-btn" data-view="tests">‹ Meus testes</button></div>'+title(t.title,'<button class="primary" data-act="add-run" data-id="'+t.id+'">＋ Registrar resultado</button>')+'<div class="actions" style="margin:0 0 20px">'+pill(t.status)+'<span class="hint">'+esc(t.category)+' · '+esc(t.type)+' · '+formatDate(t.date)+'</span>'+action('duplicate','Duplicar estrutura',t.id)+(t.runs.length>1?action('pair','Comparar',t.id):'')+(t.demo?'<span class="pill demo">Exemplo fictício</span>':'')+'<button class="outline" data-act="edit" data-id="'+t.id+'">Editar teste</button><button class="text-btn danger" data-act="delete" data-id="'+t.id+'">Excluir teste</button></div><div class="detail-grid"><section class="glass"><h3>Objetivo</h3><p>'+esc(t.objective)+'</p></section><section class="glass"><h3>Prompt / metodologia</h3><p>'+esc(t.prompt||'Não definido.')+'</p></section></div>'+(codesOf(t).length?'<section class="glass test-code">'+codeList(t,t)+'</section>':'')+'<div class="section-head"><h2>Resultados por ferramenta</h2><span class="pill">'+t.runs.length+' execuções</span></div>'+groups(t) +chart([t])}
+function openTest(t){$('#save').disabled=false;$('#form').onpaste=null;$('#modalTitle').textContent=t?'Editar teste':'Novo teste';$('#modalEyebrow').textContent=t?.demo?'EXEMPLO FICTÍCIO':'MEUS DADOS';let opt=(xs,sel)=>xs.map(x=>'<option '+(x===sel?'selected':'')+'>'+x+'</option>').join('');$('#fields').innerHTML='<label for="title">Nome do teste</label><input id="title" name="title" required maxlength="120" placeholder="Ex.: Geração de imagem por referência" value="'+esc(t?.title)+'"><div class="field-row"><div><label for="category">Categoria</label><input id="category" name="category" required list="categories" value="'+esc(t?.category)+'" placeholder="Imagem, código, texto..."><datalist id="categories"><option>Imagem</option><option>Código</option><option>Design / UI</option><option>Texto</option><option>Vídeo</option><option>Áudio</option><option>Automação</option></datalist></div><div><label for="date">Data</label><input id="date" name="date" type="date" required value="'+esc(t?.date||today())+'"></div></div><div class="field-row"><div><label for="type">Tipo</label><select id="type" name="type">'+opt(['Individual','Comparação'],t?.type)+'</select></div><div><label for="status">Status</label><select id="status" name="status">'+opt(['Planejado','Em andamento','Concluído'],t?.status)+'</select></div></div><label for="objective">Objetivo</label><textarea id="objective" name="objective" required placeholder="O que pretende avaliar?">'+esc(t?.objective)+'</textarea><label for="prompt">Prompt / metodologia</label><textarea id="prompt" name="prompt" placeholder="Instruções, condições e critérios do teste">'+esc(t?.prompt)+'</textarea>';let code=codeEditor('Arquivos de referência (opcional)',codesOf(t));$('#form').onsubmit=async e=>{e.preventDefault();if(code.busy){toast('Aguarde a leitura dos arquivos.');return}if(code.draft){toast('Clique em Adicionar código antes de salvar.');return}let d=Object.fromEntries(new FormData(e.target));if(![d.title,d.category,d.objective].every(v=>v.trim())){toast('Preencha nome, categoria e objetivo.');return}let n={...t,...d,edited:Date.now(),id:t?.id||uid(),runs:t?.runs||[],codeFiles:code.files};if(await save(tests.filter(x=>x.id!==n.id).concat(n))){modal.close();selected=n.id;go('detail');toast('Teste salvo.')}};modal.showModal();modal.scrollTop=0}
+function openRun(t,r){$('#save').disabled=false;$('#modalTitle').textContent=r?'Editar resultado':'Registrar resultado';$('#modalEyebrow').textContent=(t.demo?'Exemplo fictício · ':'')+t.title;$('#fields').innerHTML='<div class="field-row"><div><label for="tool">Ferramenta / IA</label><input id="tool" name="tool" required list="ais" value="'+esc(r?.tool)+'" placeholder="ChatGPT, Gemini..."><datalist id="ais">'+[...new Set(['ChatGPT','Gemini','Claude','Copilot','Midjourney','Grok',...getRuns().map(x=>x.tool)])].map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></div><div><label for="model">Modelo / versão</label><input id="model" name="model" value="'+esc(r?.model)+'" placeholder="Opcional"></div></div><div class="field-row"><div><label for="label">Nome da execução</label><input id="label" name="label" required value="'+esc(r?.label||'Execução '+(t.runs.length+1))+'"></div><div><label for="score">Nota (0–100)</label><input id="score" name="score" type="number" min="0" max="100" step="1" value="'+esc(r?.score)+'" placeholder="Opcional"></div></div><label for="result">Resultado / avaliação</label><textarea id="result" name="result" placeholder="Descreva o resultado, pontos fortes e falhas.">'+esc(r?.result)+'</textarea><label for="runPrompt">Prompt específico (opcional)</label><textarea id="runPrompt" name="runPrompt" placeholder="Registre a variação do prompt">'+esc(r?.runPrompt)+'</textarea><label for="link">Link da evidência (opcional)</label><input id="link" name="link" type="url" value="'+esc(r?.link)+'" placeholder="https://..."><label for="image">Print / imagem do resultado (opcional)</label><div class="evidence-drop" id="drop" tabindex="0" aria-label="Área de envio de imagem"><strong>Cole um print da tela ou envie uma imagem</strong><p class="hint">Ctrl + V, arraste um arquivo ou escolha uma imagem. PNG, JPG, WEBP ou GIF · até 5 MB.</p><div class="evidence-actions"><button class="outline" type="button" id="chooseImage">Escolher imagem</button><button class="outline" type="button" id="pasteImage">Colar print</button><button class="outline" type="button" id="captureImage">Capturar tela</button></div><input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><div id="evidencePreview" class="evidence-preview"></div></div>';let image=r?.image||'',imageName=r?.imageName||'',busy=false;let code=codeEditor('Arquivos de código do resultado (opcional)',codesOf(r));
 function preview(){let el=$('#evidencePreview');el.innerHTML=image?'<img src="'+esc(image)+'" alt="Prévia da evidência"><small>'+esc(imageName||'Imagem do resultado')+'</small><button type="button" class="text-btn danger" id="removeEvidence">Remover imagem</button>':'';$('#removeEvidence')?.addEventListener('click',()=>{image='';imageName='';preview()})}
 async function attach(file){if(!file)return;if(file.size>5*1024*1024||!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){toast('Use PNG, JPEG, WEBP ou GIF de até 5 MB.');return}busy=true;$('#save').disabled=true;try{image=await new Promise((resolve,reject)=>{let fr=new FileReader;fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(file)});imageName=file.name||'Print da tela.png';preview()}catch{toast('Não foi possível ler a imagem.')}finally{busy=false;$('#save').disabled=false}}
 preview();let drop=$('#drop');$('#chooseImage').onclick=()=>$('#image').click();$('#image').onchange=e=>{attach(e.target.files[0]);e.target.value=''};
@@ -67,11 +82,329 @@ $('#pasteImage').onclick=async()=>{try{if(!navigator.clipboard?.read)throw Error
 $('#captureImage').onclick=async()=>{let stream;try{if(!navigator.mediaDevices?.getDisplayMedia){toast('Captura direta indisponível. Use Win + Shift + S e cole o print.');return}stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});let video=document.createElement('video');video.srcObject=stream;video.muted=true;await video.play();if(!video.videoWidth||!video.videoHeight)await new Promise(resolve=>video.addEventListener('loadedmetadata',resolve,{once:true}));let canvas=document.createElement('canvas');let scale=Math.min(1,3840/video.videoWidth,2160/video.videoHeight);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);stream.getTracks().forEach(t=>t.stop());stream=null;let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob&&blob.size>5*1024*1024)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));if(blob)await attach(new File([blob],'Print da tela.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));else toast('Não foi possível capturar a imagem.')}catch{toast('Captura cancelada ou indisponível. Use Win + Shift + S e Ctrl + V.')}finally{stream?.getTracks().forEach(t=>t.stop())}};
 $('#form').onpaste=e=>{let item=[...e.clipboardData.items].find(i=>i.kind==='file'&&i.type.startsWith('image/'));if(item){e.preventDefault();attach(item.getAsFile())}};
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');attach(e.dataTransfer.files[0])};
-$('#form').onsubmit=async e=>{e.preventDefault();if(busy||code.busy){toast('Aguarde a leitura dos arquivos.');return}let d=Object.fromEntries(new FormData(e.target));if(d.link&&!safeURL(d.link)){toast('Use um link HTTP ou HTTPS.');return}let n={...d,id:r?.id||uid(),image,imageName,codeFiles:code.files};n.tool=n.tool.trim();if(!n.tool){toast('Informe a ferramenta.');return}let next=tests.map(x=>x.id===t.id?{...x,runs:r?x.runs.map(a=>a.id===r.id?n:a):[...x.runs,n]}:x);if(await save(next)){modal.close();selected=t.id;go('detail');toast('Resultado salvo.')}};modal.showModal()}
-document.addEventListener('click',async e=>{let b=e.target.closest('[data-view],[data-act]');if(!b)return;if(b.dataset.view){if(b.dataset.view==='tests'){query='';filter='Todos'}go(b.dataset.view);return}let {act,id,run,tool}=b.dataset,t=tests.find(x=>x.id===id);if((act==='view-code'||act==='download-code')&&t){let owner=run?t.runs.find(x=>x.id===run):t;let f=codesOf(owner)[Number(b.dataset.file)];if(f){act==='view-code'?showCode(f):downloadCode(f)}return}if(act==='zoom'&&t){let r=t.runs.find(x=>x.id===run);if(r?.image){let d=document.createElement('dialog');d.className='image-viewer';d.innerHTML='<div class="section-head"><h3>'+esc(r.label)+'</h3><button class="icon-btn" aria-label="Fechar imagem">×</button></div><img alt="Evidência ampliada" src="'+esc(r.image)+'"><div class="actions"><a download="'+esc(r.imageName||'evidencia.png')+'" href="'+esc(r.image)+'">Baixar imagem</a></div>';document.body.append(d);d.querySelector('button').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()}}if(act==='new')openTest();if(act==='detail'){selected=id;go('detail')}if(act==='edit'&&t)openTest(t);if(act==='add-run'&&t)openRun(t);if(act==='edit-run'&&t)openRun(t,t.runs.find(x=>x.id===run));if(act==='delete'&&t&&confirm('Excluir este teste e todos os seus resultados?')){if(await save(tests.filter(x=>x.id!==id))){go('tests');toast('Teste excluído.')}}if(act==='delete-run'&&t&&confirm('Excluir esta execução?')){if(await save(tests.map(x=>x.id===id?{...x,runs:x.runs.filter(r=>r.id!==run)}:x))){render();toast('Resultado excluído.')}}if(act==='clear-demo'&&confirm('Remover os testes fictícios e seus resultados?')){if(await save(tests.filter(t=>!t.demo))){render();toast('Exemplos removidos.')}}if(act==='tool-tests'){query=tool;filter='Todos';go('tests')}});
-document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role="button"]')){e.preventDefault();e.target.click()}});
+$('#form').onsubmit=async e=>{e.preventDefault();if(busy||code.busy){toast('Aguarde a leitura dos arquivos.');return}if(code.draft){toast('Clique em Adicionar código antes de salvar.');return}let d=Object.fromEntries(new FormData(e.target));if(d.link&&!safeURL(d.link)){toast('Use um link HTTP ou HTTPS.');return}let n={...d,id:r?.id||uid(),image,imageName,codeFiles:code.files};if(n.link)n.link=safeURL(n.link);n.tool=n.tool.trim();if(!n.label.trim()){toast('Dê um nome à execução.');return}if(!n.image&&!n.link&&!n.result.trim()&&!n.codeFiles.length&&!Lab.scored(n)){toast('Inclua uma nota, comentário, link ou anexo.');return}if(!n.tool){toast('Informe a ferramenta.');return}let next=tests.map(x=>x.id===t.id?{...x,edited:Date.now(),status:x.status==='Planejado'?'Em andamento':x.status,runs:r?x.runs.map(a=>a.id===r.id?n:a):[...x.runs,n]}:x);if(await save(next)){modal.close();selected=t.id;go('detail');toast('Resultado salvo.')}};modal.showModal();modal.scrollTop=0}
+
+const icons={
+ dash:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ tests:'M9 3h6 M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3 M8 14h8',
+ compare:'M4 5h6v14H4z M14 5h6v14h-6z',
+ tools:'M9 2h6v5h5v10h-5v5H9v-5H4V7h5z M9 10h6v4H9z',
+ plus:'M12 5v14 M5 12h14', backup:'M4 5a8 3 0 0 0 16 0a8 3 0 0 0-16 0v14a8 3 0 0 0 16 0V5 M4 12a8 3 0 0 0 16 0',
+ layers:'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+ star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+ pulse:'M2 12h5l3-9 4 18 3-9h5', code:'M7 6l-6 6 6 6 M17 6l6 6-6 6 M14 4l-4 16',
+ image:'M3 4h18v16H3z M3 17l6-6 5 5 3-3 4 4 M16 8h.5v.5H16z',
+ text:'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3', clock:'M12 3a9 9 0 1 0 .01 0 M12 7v5l3 2',
+ search:'M10 3a7 7 0 1 0 .01 0 M15 15l6 6', chart:'M4 20v-7 M12 20V4 M20 20V9',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5', check:'M4 12l5 5L20 6'
+};
+const icon = n => '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[n]+'"/></svg>';
+const modes={final:'Integrada',dev:'Dev sênior',ux:'UI/UX',web:'Web design'};
+let mode=document.body.dataset.mode,layout='list',scope='real',all=[],loaded=false;
+let first='',second='',category='',sort='recent',undo=null,toolFilter='',saving=false;
+const options=$('#options');
+const statuses=['Planejado','Em andamento','Concluído'];
+const score=n=>n==null?'—':Number(n).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const roll=source=>source.flatMap(t=>t.runs);
+const sourceKey='tazz-test-lab-v1';
+const kind=t=>({imagem:'image',codigo:'code',texto:'text','design / ui':'layers',video:'image'}[Lab.fold(t.category)]||'tests');
+const symbol=t=>'<i class="tile '+kind(t)+'">'+icon(kind(t))+'</i>';
+const opt=(v,l,sel)=>'<option value="'+esc(v)+'" '+(v===sel?'selected':'')+'>'+esc(l)+'</option>';
+const action=(a,title,id='',cls='outline')=>'<button class="'+cls+'" data-act="'+a+'" data-id="'+esc(id)+'">'+title+'</button>';
+const empty=s=>'<div class="empty">'+s+'</div>';
+const newButton=action('new',icon('plus')+'Novo teste','','primary');
+const toolMatches=(t,name)=>t.runs.some(r=>Lab.fold(r.tool)===Lab.fold(name));
+const scopeName=()=>scope==='demo'?'Exemplos fictícios':'Meus dados';
+function setScope(s){
+ scope=s;
+ tests=all.filter(t=>Boolean(t.demo)===(s==='demo'));
+ query=category=toolFilter=first=second='';
+ filter='Todos';
+ compareId=null;
+}
+function order(items){
+ return [...items].sort((a,b)=>b.date.localeCompare(a.date)||(b.edited||0)-(a.edited||0));
+}
+function toast(msg){
+ const el=$('#toast')||document.createElement('div');el.id='toast';el.setAttribute('role','status');
+ (document.querySelector('dialog[open]:last-of-type')||document.querySelector('dialog[open]')||document.body).append(el);
+ el.textContent=msg; el.classList.add('show');
+ clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),4500);
+}
+async function initialize(){
+ try{
+   db=await openDB();
+   all=(await dbRead())??legacy??sample;
+ }catch{
+   db=null; all=legacy??sample;
+ }
+ if(!Array.isArray(all)) all=[];
+ layout=({dev:'ledger',ux:'board',web:'gallery',final:'list'})[mode];
+ setScope(all.length && all.every(t=>t.demo)?'demo':'real');
+ loaded=true;
+ go('dash');
+ if(!db)toast('Armazenamento limitado neste navegador. Faça backups frequentes.');
+}
+async function persist(next){
+ if(saving)return false;
+ saving=true;
+ try{
+   if(db)await dbWrite(next);
+   else localStorage.setItem(sourceKey,JSON.stringify(next));
+   all=next;
+   return true;
+ }catch(err){
+   if(err?.message==='conflict'){toast('Outra aba salvou alterações. Copie seu rascunho e recarregue antes de editar.');return false}
+   toast('Falha ao gravar. Verifique o espaço disponível e faça um backup.');
+   return false;
+ }finally{saving=false}
+}
+async function save(next){
+ const added=next.some(t=>!t.demo);
+ if(!await persist([...all.filter(t=>!tests.includes(t)),...next]))return false;
+ undo=null;setScope(added?'real':scope);
+ return true;
+}
+function nav(){
+ const entries=[['dash','Visão geral'],['tests','Testes'],['compare','Comparar'],['tools','Ferramentas']];
+ $('#nav').innerHTML=entries.map(([v,l])=>'<button data-view="'+v+'" '+((view==='detail'?'tests':view)===v?'aria-current="page"':'')+'>'+icon(v)+'<span>'+l+'</span></button>').join('');
+ $('#backup').innerHTML=icon('backup')+'<span>Backup</span>';
+ $('#versions').innerHTML=icon('layers')+'<span>'+modes[mode]+'</span>';
+}
+function title(h,buttons=newButton){
+ return '<div class="heading"><h1>'+esc(h)+'</h1><div class="buttons">'+buttons+'</div></div>';
+}
+function stats(){
+ const rs=roll(tests), groups=Lab.ranking(tests);
+ const items=[['tests','Testes',tests.length],['pulse','Execuções',rs.length],['layers','Ferramentas',groups.length],['star','Nota média',score(Lab.mean(rs))]];
+ return '<section class="stats" aria-label="Indicadores">'+items.map(([i,name,n])=>'<div><i class="tile '+i+'">'+icon(i)+'</i><div><span>'+name+'</span><strong>'+n+(i==='star'&&n!=='—'?'<small> / 100</small>':'')+'</strong></div></div>').join('')+'</section>';
+}
+function chart(source){
+ const groups=Lab.ranking(source);
+ return '<section class="panel ranking"><h2>'+icon('chart')+'Média por ferramenta</h2>'+
+ (groups.length?groups.map(g=>'<div class="rank"><div><b>'+esc(g.name)+'</b><span>'+score(g.average)+'</span></div><div class="track"><i style="width:'+(g.average??0)+'%"></i></div><small>'+g.count+' de '+g.runs.length+' com nota</small></div>').join('')+
+ '<p class="hint">Cada execução avaliada tem o mesmo peso. A escala vai de 0 a 100.</p>':empty('Registre uma execução para ver o desempenho.'))+'</section>';
+}
+function row(t){
+ return '<button class="row" data-act="detail" data-id="'+t.id+'">'+symbol(t)+'<span class="name"><b>'+esc(t.title)+'</b><small>'+esc(t.category)+' · '+t.runs.length+' '+(t.runs.length===1?'execução':'execuções')+'</small></span>'+pill(t.status)+'<time>'+formatDate(t.date)+'</time></button>';
+}
+function list(xs){return xs.length?xs.map(row).join(''):empty('Nenhum teste por aqui. '+newButton)}
+function board(xs){
+ return '<div class="board">'+statuses.map(s=>{
+ const ts=xs.filter(t=>t.status===s);
+ return '<section class="panel"><div class="section-head">'+pill(s)+'<b>'+ts.length+'</b></div>'+ts.map(t=>'<article>'+symbol(t)+action('detail',esc(t.title),t.id,'link-title')+'<p>'+esc(t.objective)+'</p><small>'+t.runs.length+' execuções</small><div class="actions">'+action('add-run','Registrar',t.id)+action('edit','Editar',t.id,'text-btn')+(s!=='Concluído'?action('advance',s==='Planejado'?'Iniciar':'Concluir',t.id,'text-btn'):'')+'</div></article>').join('')+(!ts.length?empty('Sem testes nesta etapa.'):'')+'</section>'
+ }).join('')+'</div>';
+}
+function gallery(xs){
+ return '<div class="gallery">'+xs.map(t=>{
+ const r=t.runs.find(r=>r.image);
+ return '<button data-act="detail" data-id="'+t.id+'" class="panel exhibit"><div class="cover '+kind(t)+'">'+(r?'<img src="'+esc(r.image)+'" alt="'+esc(r.label)+'">':symbol(t))+'</div><div class="cap"><small>'+esc(t.category)+'</small><h3>'+esc(t.title)+'</h3>'+pill(t.status)+'</div></button>'
+ }).join('')+'</div>';
+}
+function ledger(xs){
+ return '<div class="panel scroll"><table><thead><tr><th>Teste</th><th>Ferramenta</th><th>Modelo</th><th>Execução</th><th>Nota</th><th>Arquivos</th></tr></thead><tbody>'+xs.map(t=>(t.runs.length?t.runs:[{}]).map(r=>'<tr><td>'+action('detail',esc(t.title),t.id,'text-btn')+'</td><td>'+esc(r.tool||'—')+'</td><td>'+esc(r.model||'—')+'</td><td>'+esc(r.label||'—')+'</td><td>'+score(Lab.scored(r)?r.score:null)+'</td><td>'+codesOf(r).length+'</td></tr>').join('')).join('')+'</tbody></table></div>';
+}
+function dashboard(){
+ const xs=order(tests), top=xs.find(t=>t.runs.length>=2);
+ const main='<div class="overview"><section class="panel recent"><div class="section-head"><h2>'+icon('clock')+'Testes recentes</h2><button class="text-btn" data-view="tests">Ver todos</button></div>'+list(xs.slice(0,5))+'</section>'+chart(xs)+'</div>';
+ let content=main;
+ if(mode==='dev')content=ledger(xs)+chart(xs);
+ if(mode==='ux')content=board(xs);
+ if(mode==='web')content=gallery(xs)+chart(xs);
+ return '<section class="hero"><canvas aria-hidden="true"></canvas>'+title(({dev:'Registro de execuções',ux:'Fluxo de testes',web:'Galeria de testes',final:'Visão geral'})[mode],(mode==='dev'?action('csv',icon('download')+'CSV'):'')+newButton)+'</section>'+stats()+content+
+ (top?'<div class="panel quick"><div class="section-head"><h2>'+icon('compare')+'Comparação recente</h2>'+action('pair','Comparar resultados',top.id,'text-btn')+'</div><h3>'+esc(top.title)+'</h3>'+pairView(top,false)+'</div>':'');
+}
+function searchRows(){
+ const xs=order(tests).filter(t=>(filter==='Todos'||t.status===filter)&&(!category||category===t.category)&&(!toolFilter||toolMatches(t,toolFilter))&&Lab.fold([t.title,t.category,t.prompt,t.objective,...t.runs.flatMap(r=>[r.tool,r.model,r.label,r.result])].join(' ')).includes(Lab.fold(query)));
+ if(sort==='name')xs.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+ if(sort==='score')xs.sort((a,b)=>(Lab.mean(b.runs)??-1)-(Lab.mean(a.runs)??-1));
+ return !xs.length?empty('Nenhum teste encontrado. '+action('clear','Limpar filtros','','text-btn')):layout==='board'?board(xs):layout==='gallery'?gallery(xs):layout==='ledger'?ledger(xs):'<div class="panel">'+list(xs)+'</div>';
+}
+function listPage(){
+ return title('Meus testes')+'<div class="toolbar"><input id="search" type="search" placeholder="Buscar teste, prompt ou IA" aria-label="Buscar" value="'+esc(query)+'">'+
+ [['filter','Status',['Todos',...statuses],filter],['category','Categoria',['',...new Set(tests.map(t=>t.category))],category],['toolFilter','Ferramenta',['',...Lab.ranking(tests).map(g=>g.name)],toolFilter]].map(([id,label,values,sel])=>'<select id="'+id+'" aria-label="'+label+'">'+values.map(x=>opt(x,x||label,sel)).join('')+'</select>').join('')+
+ '<select id="sort" aria-label="Ordenar">'+[['recent','Recentes'],['name','Nome'],['score','Maior nota']].map(([k,v])=>opt(k,v,sort)).join('')+'</select><select id="layout" aria-label="Visualização">'+[['list','Lista'],['board','Quadro'],['gallery','Galeria'],['ledger','Tabela']].map(([k,v])=>opt(k,v,layout)).join('')+'</select></div><div id="cards">'+searchRows()+'</div>';
+}
+
+function pairView(t,interactive){
+ const {a,b,delta}=Lab.pair(t.runs,interactive?first:'',interactive?second:'');
+ if(!b)return empty('Registre duas execuções para comparar. '+action('add-run','Registrar resultado',t.id));
+ if(interactive){first=a.id;second=b.id}
+ function column(r,label){
+  const selector=interactive?'<label>Resultado '+label+'<select id="side'+label+'">'+t.runs.filter(x=>label==='A'||x!==a).map(x=>opt(x.id,(t.runs.indexOf(x)+1)+'. '+x.tool+' · '+x.label+(x.model?' · '+x.model:''),r.id)).join('')+'</select></label>':'';
+  return '<div>'+selector+resultCard(r,t,false)+'</div>';
+ }
+ return '<div class="preview-grid">'+column(a,'A')+column(b,'B')+'</div><div class="delta">'+(delta===null?'Dê uma nota a cada execução para calcular a diferença.':delta===0?'As duas execuções têm a mesma nota.':'Diferença de B em relação a A <b>'+(delta>0?'+':'')+score(delta)+' pontos</b>')+'</div>';
+}
+function comparison(){
+ const xs=order(tests);
+ const t=xs.find(t=>t.id===compareId)||xs.find(t=>t.runs.length>1)||xs[0];
+ if(!t)return title('Comparar')+empty('Crie seu primeiro teste para comparar execuções.');
+ compareId=t.id;
+ return title('Comparar',action('csv',icon('download')+'Exportar CSV'))+
+ '<div class="panel compare"><label>Experimento<select id="compareSelect">'+xs.map(x=>opt(x.id,x.title+' · '+x.runs.length+' execuções',t.id)).join('')+'</select></label><p>'+esc(t.objective)+'</p>'+pairView(t,true)+action('detail','Abrir teste',t.id)+'</div><div class="detail-grid"><div><h3>Neste teste</h3>'+chart([t])+'</div><div><h3>Todos os testes</h3>'+chart(xs)+'</div></div>';
+}
+function toolsPage(){
+ const data=Lab.ranking(tests);
+ return title('Ferramentas',action('csv','Exportar CSV'))+(data.length?'<div class="gallery">'+data.map(g=>'<div class="panel"><h2>'+esc(g.name)+'</h2><p>'+g.count+' de '+g.runs.length+' com nota · Média '+score(g.average)+'</p><p>'+esc([...new Set(g.runs.map(r=>r.model).filter(Boolean))].join(' · '))+'</p><button class="outline" data-act="tool-tests" data-tool="'+esc(g.name)+'">Ver testes</button></div>').join('')+'</div>':empty('As ferramentas aparecem ao registrar resultados.'));
+}
+function drawWave(){
+ const c=$('.hero canvas');
+ if(!c||!c.clientWidth)return;
+ const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);
+ c.width=w*d;c.height=h*d;
+ const ctx=c.getContext('2d');if(!ctx)return;
+ ctx.scale(d,d);
+ const grad=ctx.createLinearGradient(0,0,w,0);
+ grad.addColorStop(0,'rgba(55,208,147,0)');grad.addColorStop(.35,'rgba(39,217,156,.38)');
+ grad.addColorStop(.65,'rgba(167,255,53,.78)');grad.addColorStop(1,'rgba(139,245,87,0)');
+ ctx.strokeStyle=grad;
+ for(let j=0;j<54;j++){
+   const z=j/53;ctx.beginPath();ctx.globalAlpha=.25+.65*Math.pow(Math.cos(z*4),2);ctx.lineWidth=.85;
+   for(let x=0;x<=w;x+=2){
+     const u=x/w, y=h*(.49+.29*Math.sin(u*8.7+z*2.5)+.12*Math.cos(u*15-z*3)+(z-.5)*.24);
+     ctx.lineTo(x,y);
+   }
+   ctx.stroke();
+ }
+}
+function render(){
+ const t=tests.find(x=>x.id===selected);
+ if(view==='detail'&&!t)view='tests';
+ nav();
+ const context='<div class="context"><div class="switch" aria-label="Conjunto de dados">'+
+ [['real','Meus dados'],['demo','Exemplos fictícios']].map(([k,l])=>'<button data-act="scope" data-id="'+k+'" aria-pressed="'+(scope===k)+'">'+l+'</button>').join('')+'</div>'+
+ (undo?action('undo','Desfazer exclusão','','text-btn'):'')+'</div>';
+ app.innerHTML=context+({dash:dashboard,tests:listPage,detail:()=>detail(t),compare:comparison,tools:toolsPage}[view])();
+ if(view==='dash')drawWave();
+}
+function go(v){
+ view=v; render();window.scrollTo(0,0);
+ app.focus({preventScroll:true});
+}
+app.addEventListener('input',e=>{
+ if(e.target.id==='search'){query=e.target.value;$('#cards').innerHTML=searchRows()}
+});
+app.addEventListener('change',e=>{
+ const {id,value}=e.target;
+ switch(id){
+ case 'filter':filter=value;break;
+ case 'toolFilter':toolFilter=value;break;
+ case 'category':category=value;break;
+ case 'sort':sort=value;break;
+ case 'layout':layout=value;break;
+ case 'compareSelect':compareId=value;first=second='';break;
+ case 'sideA':first=value;second='';break;
+ case 'sideB':second=value;break;
+ default:return;
+ }
+ render();$('#'+id)?.focus({preventScroll:true});
+});
+window.addEventListener('resize',drawWave);
+function showOptions(label,body){
+ options.innerHTML='<div class="section-head"><h2 id="optionsTitle">'+label+'</h2><button class="icon-btn" aria-label="Fechar" data-act="close">×</button></div>'+body;
+ if(!options.open)options.showModal();
+}
+function download(data,type,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function backup(){
+ download(JSON.stringify({version:2,tests:all},null,2),'application/json','tazz-test-lab-'+today()+'.json');
+}
+$('#versions').onclick=()=>showOptions('Versões do Test Lab',Object.entries(modes).map(([v,l],i)=>action('mode','<b>'+l+'</b><small>'+['Painel e todas as visualizações','Registro técnico e exportação','Quadro por etapa','Galeria de evidências'][i]+'</small>',v,'choice '+(mode===v?'chosen':''))).join(''));
+$('#backup').onclick=()=>showOptions('Dados e backup','<p>Os testes ficam neste navegador. O backup JSON inclui os dois conjuntos de dados e os anexos.</p><div class="actions">'+action('export','Exportar JSON','','primary')+action('import','Importar JSON')+action('csv','CSV da seleção')+'</div><p class="hint">O CSV contém os resultados de “'+scopeName()+'” sem os anexos.</p>'+(all.some(t=>t.demo)?action('clear-demo','Remover exemplos','','text-btn danger'):''));
+let incoming;
+$('#importFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+   incoming=Lab.restore(JSON.parse(await file.text()),uid);
+   showOptions('Restaurar backup','<p>'+incoming.length+' testes no arquivo e '+all.length+' no navegador. Mesclar mantém os atuais e pode gerar duplicatas.</p><div class="actions">'+action('merge','Mesclar','','primary')+action('replace','Substituir tudo')+action('close','Cancelar')+'</div>');
+ }catch(err){toast(err instanceof SyntaxError?'JSON inválido. Seus dados foram mantidos.':err.message)}
+};
+async function removeItems(next){
+ const previous=all;
+ if(await persist(next)){
+  undo=previous;
+  setScope(scope==='demo'&&!all.some(t=>t.demo)?'real':scope);
+  go(view==='detail'&&!tests.some(t=>t.id===selected)?'tests':view);
+  toast('Exclusão concluída. Você pode desfazer até a próxima alteração.');
+ }
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-view],[data-act]');
+ if(!b||!loaded||saving)return;
+ const {act,id,run,tool}=b.dataset;
+ const t=tests.find(x=>x.id===id);
+ if(b.dataset.view){
+   if(b.dataset.view==='tests'){query=toolFilter=category='';filter='Todos'}
+   go(b.dataset.view);return;
+ }
+ if(act==='scope'){setScope(id);go(view==='detail'?'tests':view);return}
+ if(act==='mode'){
+   mode=id;document.body.dataset.mode=mode;
+   layout=({dev:'ledger',ux:'board',web:'gallery',final:'list'})[mode];
+   options.close();go('dash');return;
+ }
+ if(act==='close'){options.close();return}
+ if(act==='export'){backup();options.close();return}
+ if(act==='import'){$('#importFile').click();return}
+ if(act==='csv'){
+   download(Lab.csv(tests),'text/csv;charset=utf-8','tazz-'+scope+'-'+today()+'.csv');
+   options.close();return;
+ }
+ if(act==='merge'||act==='replace'){
+   if(!incoming)return;
+   if(act==='replace'&&!confirm('Substituir todos os testes e anexos locais? Exporte um backup antes de continuar.'))return;
+   if(await persist(act==='merge'?[...all,...incoming]:incoming)){
+     undo=null;incoming=null;options.close();setScope(all.some(x=>!x.demo)?'real':all.length?'demo':'real');go('dash');toast('Backup restaurado.');
+   }return;
+ }
+ if(act==='undo'&&undo){
+   if(await persist(undo)){undo=null;setScope(scope);go('dash');toast('Exclusão desfeita.')}return;
+ }
+ if(act==='clear-demo'){
+   if(confirm('Excluir os testes de exemplo e suas alterações?')){options.close();await removeItems(all.filter(x=>!x.demo))}
+   return;
+ }
+ if(act==='clear'){setScope(scope);go('tests');return}
+ if(act==='new'){openTest();return}
+ if(act==='tool-tests'){setScope(scope);toolFilter=tool;go('tests');return}
+ if(!t)return;
+ if(act==='pair'){compareId=id;first=second='';go('compare');return}
+ if(act==='detail'){selected=id;go('detail');return}
+ if(act==='edit'){openTest(t);return}
+ if(act==='advance'&&t.status!=='Concluído'){
+   const status=t.status==='Planejado'?'Em andamento':'Concluído';
+   if(await persist(all.map(x=>x===t?{...t,status,edited:Date.now()}:x))){
+     undo=null;tests=all.filter(x=>!!x.demo===(scope==='demo'));render();toast('Etapa atualizada.');
+   }
+   return;
+ }
+ if(act==='add-run'){openRun(t);return}
+ if(act==='edit-run'){openRun(t,t.runs.find(x=>x.id===run));return}
+ if(act==='duplicate'){
+   const next={...t,id:uid(),title:(t.title+' (cópia)').slice(0,120),demo:false,status:'Planejado',date:today(),edited:Date.now(),runs:[]};
+   if(await persist([...all,next])){undo=null;setScope('real');selected=next.id;go('detail');toast('Estrutura copiada para Meus dados, sem as execuções.')}return;
+ }
+ if(act==='delete'&&confirm('Excluir teste e resultados?'))await removeItems(all.filter(x=>x.id!==id));
+ if(act==='delete-run'&&confirm('Excluir esta execução?'))await removeItems(all.map(x=>x.id===id?{...x,runs:x.runs.filter(r=>r.id!==run)}:x));
+ if(act==='view-code'||act==='download-code'){
+   const owner=run?t.runs.find(x=>x.id===run):t;
+   const f=codesOf(owner)[Number(b.dataset.file)];
+   if(f)act==='view-code'?showCode(f):downloadCode(f);
+ }
+ if(act==='zoom'){
+   const r=t.runs.find(x=>x.id===run);
+   if(!r?.image)return;
+   const d=document.createElement('dialog');
+   d.className='image-viewer';
+   d.innerHTML='<div class="section-head"><h3>'+esc(r.label)+'</h3><button class="icon-btn" aria-label="Fechar imagem">×</button></div><img alt="Evidência ampliada" src="'+esc(r.image)+'"><a download="'+esc(r.imageName||'evidencia.png')+'" href="'+esc(r.image)+'">Baixar imagem</a>';
+   document.body.append(d);d.querySelector('button').onclick=()=>d.close();
+   d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ }
+});
 $('#cancel').onclick=$('#closeModal').onclick=()=>modal.close();
-$('#export').onclick=()=>{let a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify({version:1,tests},null,2)],{type:'application/json'}));a.href=url;a.download='tazz-test-lab-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup exportado.')};
-$('#import').onclick=()=>$('#importFile').click();
-$('#importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let j=JSON.parse(await f.text());if(!Array.isArray(j.tests)||!j.tests.every(t=>typeof t.title==='string'&&typeof t.category==='string'&&typeof t.status==='string'&&typeof t.date==='string'&&Array.isArray(t.runs)&&t.runs.every(r=>typeof r.tool==='string'&&typeof r.label==='string'&&(r.score===''||r.score==null||(Number.isFinite(Number(r.score))&&Number(r.score)>=0&&Number(r.score)<=100)))))throw Error();if(confirm('Substituir os testes atuais pelos dados do backup?')){let clean=j.tests.map(t=>({...t,id:uid(),runs:t.runs.map(r=>({...r,id:uid()}))}));if(await save(clean)){go('dash');toast('Backup importado.')}}}catch{toast('Arquivo de backup inválido.')}e.target.value=''};
+
 initialize();
