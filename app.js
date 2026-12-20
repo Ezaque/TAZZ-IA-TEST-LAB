@@ -165,11 +165,36 @@ async function save(next){
  undo=null;setScope(added?'real':scope);
  return true;
 }
+const sections = [['dash','Visão geral'],['tests','Testes'],['compare','Comparar'],['tools','Ferramentas']];
+const scopes = [['real','Meus dados'],['demo','Exemplos fictícios']];
+const rail = '<i class="rail" aria-hidden="true"></i>';
+function updateRail(group, key, attr, value){
+  const buttons = [...group.querySelectorAll('button')];
+  const index = buttons.findIndex(button => button.dataset[key] === value);
+  if(index < 0) return;
+  group.style.setProperty('--slot', String(index));
+  buttons.forEach((button,i)=>{
+    if(attr === 'aria-current'){
+      if(i === index) button.setAttribute(attr,'page');
+      else button.removeAttribute(attr);
+    }else button.setAttribute(attr,String(i === index));
+  });
+}
 function nav(){
- const entries=[['dash','Visão geral'],['tests','Testes'],['compare','Comparar'],['tools','Ferramentas']];
- $('#nav').innerHTML=entries.map(([v,l])=>'<button data-view="'+v+'" '+((view==='detail'?'tests':view)===v?'aria-current="page"':'')+'>'+icon(v)+'<span>'+l+'</span></button>').join('');
- $('#backup').innerHTML=icon('backup')+'<span>Backup</span>';
- $('#versions').innerHTML=icon('layers')+'<span>'+modes[mode]+'</span>';
+  const bar = $('#nav');
+  if(!bar.firstElementChild){
+    bar.innerHTML = rail + sections.map(([v,l]) =>
+      '<button data-view="'+v+'">'+icon(v)+'<span>'+l+'</span></button>').join('');
+    $('#backup').innerHTML=icon('backup')+'<span>Backup</span>';
+    $('#versions').innerHTML=icon('layers')+'<span></span>';
+    app.innerHTML='<div class="context"><div class="switch" role="group" aria-label="Conjunto de dados">'+rail+
+      scopes.map(([k,l])=>'<button data-act="scope" data-id="'+k+'">'+l+'</button>').join('')+
+      '</div><div id="undo-area"></div></div><div id="view-content"></div>';
+  }
+  $('#versions span').textContent=modes[mode];
+  $('#undo-area').innerHTML=undo?action('undo','Desfazer exclusão','','text-btn'):'';
+  updateRail(bar,'view','aria-current',view==='detail'?'tests':view);
+  updateRail($('.switch'),'id','aria-pressed',scope);
 }
 function title(h,buttons=newButton){
  return '<div class="heading"><h1>'+esc(h)+'</h1><div class="buttons">'+buttons+'</div></div>';
@@ -268,19 +293,37 @@ function drawWave(){
    ctx.stroke();
  }
 }
-function render(){
- const t=tests.find(x=>x.id===selected);
- if(view==='detail'&&!t)view='tests';
- nav();
- const context='<div class="context"><div class="switch" aria-label="Conjunto de dados">'+
- [['real','Meus dados'],['demo','Exemplos fictícios']].map(([k,l])=>'<button data-act="scope" data-id="'+k+'" aria-pressed="'+(scope===k)+'">'+l+'</button>').join('')+'</div>'+
- (undo?action('undo','Desfazer exclusão','','text-btn'):'')+'</div>';
- app.innerHTML=context+({dash:dashboard,tests:listPage,detail:()=>detail(t),compare:comparison,tools:toolsPage}[view])();
- if(view==='dash')drawWave();
+let lastFrame=null, entrance=null;
+function revealContent(node,axis,offset){
+  entrance?.cancel();
+  entrance=null;
+  if(!node?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  entrance=node.animate([
+    {opacity:0.55,transform:'translate'+axis+'('+offset+'px)'},
+    {opacity:1,transform:'translate'+axis+'(0px)'}
+  ],{duration:220,easing:'cubic-bezier(.2,.78,.24,1)'});
+}
+function render(change=''){
+  const t=tests.find(x=>x.id===selected);
+  if(view==='detail'&&!t)view='tests';
+  nav();
+  const panel=$('#view-content');
+  const next={view,scope,mode,selected,tab:sections.findIndex(([name])=>name===(view==='detail'?'tests':view))};
+  panel.innerHTML=({dash:dashboard,tests:listPage,detail:()=>detail(t),compare:comparison,tools:toolsPage}[view])();
+  if(view==='dash')drawWave();
+  if(lastFrame){
+    const direction=Math.sign(next.tab-lastFrame.tab);
+    if(direction)revealContent(panel,'X',direction*9);
+    else if(next.view!==lastFrame.view || next.scope!==lastFrame.scope || next.mode!==lastFrame.mode || (view==='detail'&&next.selected!==lastFrame.selected))
+      revealContent(panel,'Y',6);
+    else if(change)revealContent(view==='tests'?$('#cards'):$('.compare .preview-grid'),'Y',4);
+  }
+  lastFrame=next;
 }
 function go(v){
- view=v; render();window.scrollTo(0,0);
- app.focus({preventScroll:true});
+  const keepFocus=document.activeElement?.closest?.('#nav, .switch');
+  view=v; render();window.scrollTo(0,0);
+  if(!keepFocus)app.focus({preventScroll:true});
 }
 app.addEventListener('input',e=>{
  if(e.target.id==='search'){query=e.target.value;$('#cards').innerHTML=searchRows()}
@@ -298,7 +341,7 @@ app.addEventListener('change',e=>{
  case 'sideB':second=value;break;
  default:return;
  }
- render();$('#'+id)?.focus({preventScroll:true});
+ render(id);$('#'+id)?.focus({preventScroll:true});
 });
 window.addEventListener('resize',drawWave);
 function showOptions(label,body){

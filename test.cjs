@@ -68,3 +68,43 @@ test('Uma gravação desatualizada não substitui o banco da outra aba',async()=
  request.onsuccess();
  await assert.rejects(pending,/conflict/);
 });
+
+function checkMotion(assert,source,Lab) {
+ const group=keys=>({
+    items:keys.map(key=>({
+      dataset:{view:key,id:key}, attrs:{},
+      setAttribute(k,v){this.attrs[k]=v}, removeAttribute(k){delete this.attrs[k]}
+    })),
+    style:{setProperty(k,v){this[k]=v}},querySelectorAll(){return this.items}
+ });
+ const menu=group(['dash','tests','compare','tools']);
+ const scopesGroup=group(['real','demo']);
+ const nodes={};
+ const stub=()=>({dataset:{mode:'final'},addEventListener(){},focus(){},innerHTML:''});
+ const document={body:stub(),addEventListener(){},querySelector(s){return nodes[s]??(nodes[s]=stub())}};
+ const window={addEventListener(){},scrollTo(){},matchMedia(){return {matches:false}}};
+ const api=new Function('window','document','Lab',source.replace(/initialize\(\);\s*$/,'')+
+   '\nreturn {updateRail,revealContent};')(window,document,Lab);
+ for(const [index,key] of [[0,'dash'],[3,'tools'],[1,'tests'],[2,'compare']]){
+   api.updateRail(menu,'view','aria-current',key);
+   assert.equal(menu.style['--slot'],String(index));
+   assert.equal(menu.items.filter(item=>item.attrs['aria-current']==='page').length,1);
+   assert.equal(menu.items[index].attrs['aria-current'],'page');
+ }
+ api.updateRail(scopesGroup,'id','aria-pressed','demo');
+ assert.equal(scopesGroup.items[0].attrs['aria-pressed'],'false');
+ assert.equal(scopesGroup.items[1].attrs['aria-pressed'],'true');
+ let starts=0,cancels=0;
+ const panel={animate(){starts++;return {cancel(){cancels++}}}};
+ api.revealContent(panel,'X',9);
+ api.revealContent(panel,'X',-9);
+ assert.equal(starts,2);
+ assert.equal(cancels,1);
+ window.matchMedia=()=>({matches:true});
+ api.revealContent(panel,'Y',6);
+ assert.equal(starts,2);
+ assert.equal(cancels,2);
+}
+test('O indicador acompanha a aba e respeita a redução de movimento',()=>{
+ checkMotion(assert,fs.readFileSync('app.js','utf8'),Lab);
+});

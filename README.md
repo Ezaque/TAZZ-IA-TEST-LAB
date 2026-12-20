@@ -1,4 +1,4 @@
-# TAZZ IA · Test Lab V4
+# TAZZ IA · Test Lab V4.1
 
 Central pessoal para registrar experimentos com IA e comparar execuções. HTML, CSS e JavaScript, sem instalação de dependências.
 
@@ -33,3 +33,7 @@ O seletor de versões permite alternar no mesmo arquivo. Os quatro pontos de ent
 - `app.js` reúne interface, evidências, persistência e navegação.
 - `style.css` define identidade visual, responsividade e foco.
 - Rode `node --test test.cjs` com Node 20 ou posterior. Os testes de renderização usam um ambiente simulado. Verifique também teclado, responsividade, captura e restauração em um navegador real.
+
+## Interações da V4.1
+
+O menu e o seletor de dados mantêm os botões durante a navegação. O realce se desloca até a opção ativa e a troca de painel acompanha a direção da aba. A preferência de redução de movimento do sistema desativa as animações. O arquivo [TAZZ-Test-Lab-V4.1-Integrada.html](TAZZ-Test-Lab-V4.1-Integrada.html) inclui estilos e scripts para uso local em um só arquivo.
