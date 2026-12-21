@@ -24,16 +24,26 @@ const Lab = (() => {
     const b = others.find(r => r.id === second) || others.find(r => fold(r.tool) === fold(a.tool)) || others[0];
     return {a,b,delta:a && b && scored(a) && scored(b) ? Math.round((Number(b.score)-Number(a.score))*10)/10 : null};
   }
-  const limit = 5242880;
+  const fileLimitMB = 15;
+  const fileLimitBytes = fileLimitMB * 1024 * 1024;
+  function validImage(url) {
+    const prefix = /^data:image\/(?:png|jpe?g|gif|webp);base64,/.exec(url);
+    if (!prefix) return false;
+    const length = url.length - prefix[0].length;
+    if (!length || length % 4 !== 0 || length > 4 * Math.ceil(fileLimitBytes / 3)) return false;
+    const padding = url.endsWith('==') ? 2 : url.endsWith('=') ? 1 : 0;
+    return length / 4 * 3 - padding <= fileLimitBytes &&
+      /^[A-Za-z0-9+/]+={0,2}$/.test(url.slice(prefix[0].length));
+  }
   const validFiles = fs => fs == null || (Array.isArray(fs) && fs.every(f =>
     f && typeof f.name === 'string' && /^[^\/\\\0\r\n]+\.(html?|css|js|mjs|cjs|java)$/i.test(f.name)
-    && typeof f.content === 'string' && new Blob([f.content]).size <= limit));
+    && typeof f.content === 'string' && new Blob([f.content]).size <= fileLimitBytes));
   const text = s => s == null || typeof s === 'string';
   const required = s => typeof s === 'string' && !!s.trim();
   function validRun(r) {
     return r && required(r.tool) && required(r.label) && validFiles(r.codeFiles) &&
       [r.result,r.model,r.runPrompt,r.link,r.imageName,r.image].every(text) &&
-      (!r.image || (r.image.length < 6990600 && /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(r.image))) &&
+      (!r.image || validImage(r.image)) &&
       (!r.link || /^https?:\/\//i.test(r.link)) &&
       (r.score == null || r.score === '' || (['string','number'].includes(typeof r.score) &&
        scored(r) && Number(r.score) >= 0 && Number(r.score) <= 100));
@@ -62,6 +72,6 @@ const Lab = (() => {
       rows.push([t.title,t.date,t.category,t.status,t.objective,r.tool,r.model,r.label,r.runPrompt || t.prompt,r.score,r.result,r.link]);
     return '\uFEFF'+rows.map(row => row.map(cell).join(';')).join('\r\n');
   }
-  return {fold,scored,mean,ranking,pair,restore,csv,validFiles};
+  return {fold,scored,mean,ranking,pair,restore,csv,validFiles,fileLimitBytes,fileLimitMB};
 })();
 if (typeof module !== 'undefined') module.exports = Lab;

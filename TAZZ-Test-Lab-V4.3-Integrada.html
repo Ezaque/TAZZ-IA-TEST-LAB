@@ -1,0 +1,1012 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d0c">
+  <title>TAZZ IA • Test Lab</title>
+  <style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--green:#adff54;--text:#f2f5f4;--muted:#a6b0ad;--border:#ffffff18;--panel:#121817;--color:#adff54;--mono:Consolas,monospace}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 82% 0,#17332777,transparent 54%),#090d0e;color:var(--text);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a,select,summary{cursor:pointer}
+button{border:0;background:none;padding:0;display:inline-flex;justify-content:center;align-items:center;gap:9px;font-weight:550;font-size:14px;transition:background .2s,color .2s}
+button:disabled{opacity:.6;cursor:progress}
+button:hover,a:hover{color:var(--green)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.skip{position:absolute;top:-100px;z-index:100}
+.skip:focus{top:6px;background:#111;padding:10px}
+a,.text-btn{color:var(--green);overflow-wrap:anywhere}
+.text-btn{padding:6px 3px}
+.text-btn:hover{text-decoration:underline}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,4vw,53px);line-height:1.1;letter-spacing:-.052em;font-weight:650}
+h2,h3{line-height:1.25;letter-spacing:-.025em;font-weight:620}
+h2{font-size:20px;display:flex;align-items:center;gap:11px}
+h3{font-size:18px}
+h2 svg{color:var(--green)}
+svg{flex:none}
+p{margin:10px 0;color:#c2ccc7}
+small,.hint,time{font-size:13px;color:var(--muted)}
+header{position:sticky;top:0;z-index:10;background:#090e0ee0;backdrop-filter:blur(28px);border-bottom:1px solid var(--border)}
+.bar,main{width:min(1320px,92%);margin:auto}
+.bar{display:grid;align-items:center;grid-template-columns:1fr auto 1fr;gap:15px;min-height:96px}
+.brand{justify-self:start;gap:12px;white-space:nowrap}
+.brand i{background:var(--green);width:36px;height:33px;clip-path:polygon(0 0,100% 0,88% 26%,62% 26%,39% 100%,14% 100%,37% 26%,0 26%)}
+.brand b{font:italic 950 23px/1 Arial;letter-spacing:-1.3px}
+.brand b span{color:var(--green)}
+.brand em{font-size:15px;font-weight:500;font-style:normal;color:#bfcac5;border-left:1px solid #ffffff30;padding-left:13px}
+.menu,.buttons,.actions,.modal-foot,.switch,nav{display:flex;align-items:center;gap:10px}
+.menu{justify-self:end}
+nav,.switch{padding:5px;gap:3px;background:linear-gradient(#1d2423bf,#101615c9);border:1px solid #ffffff21;box-shadow:inset 0 1px #ffffff08,0 10px 30px #0003;border-radius:60px}
+nav button{width:101px;border-radius:39px;flex-direction:column;gap:3px;padding:8px 6px 10px;color:#bfc7c4;font-size:13px;position:relative}
+.chosen{color:var(--green);background:#aaff5113;box-shadow:inset 0 0 0 1px #b9ff582e}
+nav button:hover,.outline:hover,.choice:hover,.switch button:hover{background:#ffffff09}
+.outline,.primary,.choice,.icon-btn{background:#ffffff05;border:1px solid #ffffff20;border-radius:11px;min-height:42px;padding:9px 15px}
+.primary{color:#101a09;background:var(--green);border:1px solid var(--green);font-weight:700;box-shadow:0 4px 25px #b0ff5215;padding:11px 20px;font-size:15px}
+.primary:hover{color:#101a09;background:#c4ff85}
+.icon-btn{width:42px;font-size:24px;padding:0;flex:none}
+main{padding:28px 0 80px;outline:0}
+.context,.heading,.section-head,.modal-head,.result-head,.rank>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.context{margin-bottom:16px;position:relative;z-index:1;flex-wrap:wrap}
+.switch{padding:3px;background:#080d0f80;box-shadow:none}
+.switch button{color:#b8c3be;border-radius:30px;padding:6px 14px;font-size:13px}
+.heading{position:relative;min-height:74px;margin-bottom:25px;flex-wrap:wrap}
+.buttons,.actions{flex-wrap:wrap}
+.hero{position:relative;isolation:isolate}
+.hero canvas{position:absolute;width:72%;height:205px;right:0;top:-76px;pointer-events:none;z-index:-1;opacity:.88}
+.panel,.stats,.detail-grid>.glass,.test-code{background:linear-gradient(120deg,#192120c9,#101515ed);border:1px solid #ffffff19;box-shadow:inset 0 1px #ffffff06,0 8px 26px #0002;backdrop-filter:blur(22px);border-radius:20px;padding:24px;min-width:0}
+.stats,.overview,.detail-grid,.gallery,.board,.preview-grid{display:grid;gap:20px;margin-bottom:22px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stats{grid-template-columns:repeat(4,1fr);gap:0;padding:24px 0}
+.stats>div{display:flex;align-items:center;gap:17px;padding:0 clamp(16px,2vw,36px);border-left:1px solid var(--border)}
+.stats>div:first-child{border:0}
+.stats span{display:block;font-size:14px;color:#bac4bf}
+.stats strong{font-size:34px;line-height:1.25;letter-spacing:-1.4px;font-variant-numeric:tabular-nums}
+.stats strong small{font-size:15px;font-weight:500;letter-spacing:0}
+.tile{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:13px;flex:none;color:var(--color);background:color-mix(in srgb,var(--color) 9%,transparent);border:1px solid color-mix(in srgb,var(--color) 16%,transparent)}
+.tile svg{width:22px;height:22px}
+.pulse,.code{--color:#5ce2cf}
+.layers{--color:#be9bff}
+.star,.text{--color:#ffd078}
+.image{--color:#7bbaff}
+.overview{grid-template-columns:minmax(0,1.85fr) minmax(310px,1fr)}
+.section-head,.modal-head{margin-bottom:16px;flex-wrap:wrap}
+.row{padding:15px 0;display:flex;width:100%;text-align:left;gap:15px;min-height:80px;border-top:1px solid var(--border)}
+.row:hover{background:#ffffff03}
+.name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px}
+.name small,.choice small{display:block;margin-top:3px;font-weight:400}
+.row time{font-variant-numeric:tabular-nums;min-width:86px;text-align:right;font-weight:400}
+.pill{display:inline-flex;align-items:center;border-radius:30px;font-size:12px;background:#a9b3ca14;padding:5px 10px;white-space:nowrap;color:#c4cedd;font-weight:500}
+.pill.done{color:#9ded9c;background:#49e48915}
+.pill.running{color:#ffce80;background:#ffb93d12}
+.ranking h2{margin-bottom:27px}
+.rank{margin:20px 0}
+.rank b{font-weight:550;font-size:15px;overflow-wrap:anywhere}
+.rank span{color:var(--green);font-weight:650;font-variant-numeric:tabular-nums}
+.track{background:#ffffff0d;border-radius:10px;height:7px;margin:7px 0 3px;overflow:hidden}
+.track i{display:block;border-radius:10px;background:linear-gradient(to right,#58cd88,#adff54);height:100%}
+.ranking .hint{border-top:1px solid var(--border);padding-top:17px;margin-bottom:0}
+.quick h3{color:#c6d0cc;font-size:16px}
+.preview-grid{margin:15px 0;gap:14px}
+.preview-grid>div{min-width:0}
+.result,.board article,.empty{background:#080e0f88;border:1px solid var(--border);border-radius:14px;padding:18px;min-width:0;overflow-wrap:anywhere}
+.result-head{margin-bottom:14px;flex-wrap:wrap}
+.result p,.detail-grid p{white-space:pre-wrap;font-size:15px;line-height:1.65}
+.score,.delta b{color:var(--green);font-weight:650}
+.delta{font-size:14px;color:var(--muted);margin:16px 0 6px}
+.actions,.group,.detail-grid,.compare .outline{margin-top:17px}
+.detail-grid>div>h3{margin:14px 0}
+.group,.test-code,.compare{margin-bottom:20px}
+.board,.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+.board article+article{margin-top:12px}
+.board article p{font-size:14px}
+.link-title{display:block;text-align:left;font-size:18px;margin-top:10px;overflow-wrap:anywhere}
+.empty{padding:30px;color:var(--muted);text-align:center}
+.empty button{margin:10px}
+.exhibit{display:block;padding:0;text-align:left;overflow:hidden}
+.cover{display:grid;place-items:center;position:relative;isolation:isolate;min-height:155px;aspect-ratio:2;overflow:hidden;background:radial-gradient(ellipse at 40% 100%,color-mix(in srgb,var(--color) 28%,transparent),transparent 70%),#090f10}
+.cover:before{content:'';position:absolute;inset:-60%;background:repeating-radial-gradient(ellipse at 10% 50%,transparent 0 8px,color-mix(in srgb,var(--color) 26%,transparent) 9px,transparent 10px);transform:rotate(-24deg);z-index:-1}
+.cover .tile{background:#101815;width:68px;height:68px;border-radius:22px}
+.cover img{position:absolute;width:100%;height:100%;object-fit:cover}
+.cap{padding:19px}
+.cap h3{margin:7px 0 16px}
+.scroll{overflow:auto;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+th,td{border-bottom:1px solid var(--border);padding:12px;max-width:330px;overflow-wrap:anywhere}
+th{color:var(--muted);font-weight:500}
+td button{text-align:left}
+[data-mode=dev] .hero canvas,[data-mode=ux] .hero canvas{display:none}
+[data-mode=dev] .panel,[data-mode=dev] .stats{border-radius:9px}
+[data-mode=dev] td,[data-mode=dev] .stats strong{font-family:var(--mono)}
+[data-mode=web] .hero{padding:45px 0 12px}
+[data-mode=web] .hero canvas{height:260px;top:-64px}
+[data-mode=web] h1{font-size:clamp(34px,5vw,64px)}
+.toolbar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+input,select,textarea{font-size:15px;font-weight:400;width:100%;max-width:100%;padding:12px 13px;border-radius:10px;border:1px solid #ffffff25;background:#0c1212}
+select{appearance:none;background:linear-gradient(45deg,transparent 49%,#bbb 51%) right 19px center/6px 6px no-repeat,linear-gradient(-45deg,transparent 49%,#bbb 51%) right 13px center/6px 6px no-repeat,#0c1212;padding-right:36px;text-overflow:ellipsis}
+.toolbar input{flex:1;min-width:200px}
+.toolbar select{width:auto;max-width:200px}
+textarea{min-height:100px;resize:vertical}
+label{display:block;font-size:14px;margin:15px 0 7px;font-weight:600}
+label select{margin-top:7px}
+.field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+dialog{background:#141c1b;color:var(--text);border:1px solid #ffffff25;border-radius:20px;max-height:91dvh;width:min(660px,95%);padding:24px;box-shadow:0 20px 110px #0009}
+dialog::backdrop{background:#030505b5;backdrop-filter:blur(6px)}
+.modal-head>div,.section-head>h2{min-width:0;flex:1}
+.modal-foot{justify-content:flex-end;padding:16px 0 4px;margin-top:16px;position:sticky;bottom:-24px;background:#141c1b;border-top:1px solid var(--border)}
+.eyebrow{font-size:12px;color:var(--green);letter-spacing:1.5px;margin-top:0}
+.choice{display:block;width:100%;text-align:left;padding:16px;margin:10px 0}
+.danger{color:#ffa4a4}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:1000;display:none;max-width:min(90vw,580px);padding:13px 20px;border:1px solid #b4ff4777;background:#1c3123;color:#e1ffd5;border-radius:14px;box-shadow:0 10px 40px #0006;pointer-events:none}
+#toast.show{display:block}
+.evidence-drop{border:1px dashed #b4ff4760;border-radius:12px;background:#b4ff4707;padding:17px;text-align:center;transition:.18s}
+.evidence-drop:focus,.evidence-drop.drag{border-color:var(--green);background:#b4ff4715}
+.evidence-drop p{margin:4px 0 12px}
+.evidence-drop strong{font-size:15px}
+.evidence-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.evidence-actions button{font-size:13px}
+.evidence-preview{margin-top:13px;display:grid;gap:8px;justify-items:center}
+.evidence-preview img{max-width:100%;max-height:230px;object-fit:contain;border:1px solid var(--border);border-radius:8px}
+.evidence-preview:empty{display:none}
+.evidence-preview small{overflow-wrap:anywhere;color:var(--muted)}
+.result .evidence-image{display:block;border-radius:9px;margin-top:14px;overflow:hidden}
+.result .evidence-image img{width:100%;height:auto;max-height:500px;object-fit:contain;display:block;margin:0}
+.result .evidence-caption{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;color:var(--muted);font-size:12px}
+.image-viewer{width:min(1150px,95vw);padding:16px;background:#070b0b;border:1px solid #b4ff4740}
+.image-viewer img{display:block;max-width:100%;max-height:78vh;margin:auto;object-fit:contain}
+.image-viewer .section-head{margin-bottom:10px}
+.image-viewer a{color:var(--green);font-size:13px}
+.image-viewer h3{overflow-wrap:anywhere}
+.result .image-button{display:block;width:100%;padding:0;background:none;border:0;cursor:zoom-in}
+.result .image-button:hover{outline:1px solid #b4ff4760}
+
+/* Code attachments */
+.code-editor{display:grid;gap:10px;margin:3px 0 12px}
+.code-drop{padding:15px 12px;border:1px dashed #b4ff4745;border-radius:11px;background:#b4ff4706;text-align:center}
+.code-drop.drag{border-color:var(--green);background:#b4ff4716}
+.code-drop p{margin:5px 0 12px}
+.code-list{display:grid;gap:8px}
+.code-file{display:flex;align-items:center;gap:10px;padding:11px;background:#0b1111;border:1px solid #ffffff14;border-radius:9px;min-width:0}
+.code-file-icon{width:41px;min-width:41px;height:41px;display:grid;place-items:center;border-radius:9px;font:700 11px 'Space Grotesk',Inter,sans-serif;letter-spacing:.5px;background:#b4ff4712;color:var(--green);border:1px solid #b4ff4725}
+.code-file-icon.html{color:#ffad7e;background:#ff8c5410;border-color:#ff8c542d}
+.code-file-icon.css{color:#8fc4ff;background:#579bff10;border-color:#579bff2d}
+.code-file-icon.js{color:#f7df8a;background:#f8d34710;border-color:#f8d3472d}
+.code-file-icon.java{color:#e4a4ff;background:#c48aff10;border-color:#c48aff2d}
+.code-file-meta{min-width:0;flex:1}
+.code-file-meta b{display:block;font-size:13px;overflow-wrap:anywhere}
+.code-file-meta small{display:block;margin-top:3px;font-size:11px;color:var(--muted)}
+.code-file-actions{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+.code-file-actions .text-btn{font-size:12px;padding:5px}
+.code-paste{border:1px solid #ffffff14;border-radius:10px;padding:11px 12px;background:#ffffff04}
+.code-paste summary{cursor:pointer;color:#dbe8df;font-size:13px;font-weight:600}
+.code-paste textarea{font-family:Consolas,'Courier New',monospace;font-size:13px;line-height:1.6;min-height:125px;tab-size:2}
+.code-paste button{margin-top:9px}
+.code-section{margin-top:16px}
+.code-section h3{font-size:14px;margin-bottom:10px}
+.test-code{margin-bottom:22px;padding:20px}
+.test-code h3{font-size:17px}
+.code-viewer{width:min(1000px,calc(100% - 24px));padding:20px}
+.code-viewer pre{max-height:65vh;overflow:auto;white-space:pre;tab-size:2;background:#080d0e;border:1px solid #ffffff18;border-radius:9px;padding:17px;font:13px/1.65 Consolas,'Courier New',monospace;color:#d6e2d7;margin:15px 0}
+.code-viewer .section-head{margin:0}
+.code-viewer .section-head>div{min-width:0}
+.code-viewer h2{overflow-wrap:anywhere;font-size:21px}
+.code-viewer .actions{justify-content:flex-end}
+@media(max-width:500px){.code-file{flex-wrap:wrap}
+.code-file-actions{margin-left:auto}
+.code-viewer{padding:15px}
+.code-viewer pre{font-size:12px;padding:12px}}
+
+@media(max-width:1100px){
+ .menu span,.brand em{display:none}
+.menu button{padding:11px}
+.overview{grid-template-columns:1.6fr 1fr}
+.row time{display:none}
+ .panel{padding:18px}
+.exhibit{padding:0}
+.stats>div{gap:10px}
+.board{gap:10px}
+.toolbar select{flex:1}
+}
+@media(max-width:850px){
+ .bar{grid-template-columns:1fr auto;gap:10px;padding:12px 0}
+ nav{grid-column:1/-1;grid-row:2;justify-self:center;max-width:100%}
+ .menu{grid-row:1;grid-column:2}
+.brand em{display:block}
+ .overview,.board{grid-template-columns:1fr}
+.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stats{grid-template-columns:1fr 1fr;gap:18px 0;padding:18px 0}
+.stats>div:nth-child(3){border:0}
+ .row time{display:block}
+.hero canvas{width:80%;height:156px;top:-42px;opacity:.55}
+}
+@media(max-width:600px){
+ .bar,main{width:94%}
+.bar{padding:8px 0;gap:7px}nav{width:100%;padding:3px}nav button{width:auto;flex:1;min-width:0;font-size:12px;gap:2px;padding:6px 1px 9px}
+ main{padding-top:14px}
+.heading{margin-bottom:15px;min-height:58px}
+.heading h1{font-size:32px}
+ .heading .primary{padding:10px 12px}
+.stats>div{padding:0 10px}
+.stats span,.name small{font-size:12px}
+ .stats strong{font-size:25px}
+.stats strong small{font-size:12px}
+.tile{width:34px;height:34px;border-radius:10px}
+.tile svg{width:18px}
+ .detail-grid,.gallery,.preview-grid,.field-row{grid-template-columns:1fr}
+.field-row{gap:0}
+ .row{gap:9px}
+.row time{display:none}
+.row .pill{font-size:11px;padding:4px 7px}
+.name{font-size:14px}
+ .panel,.result,dialog{padding:14px}
+.exhibit{padding:0}
+.section-head h2,h2{font-size:17px}
+ .toolbar input{flex-basis:100%}
+.toolbar select{flex:1 1 40%;min-width:0;max-width:100%}
+.menu button{padding:8px}
+ .modal-foot{bottom:-14px}
+.hero canvas{opacity:.32}
+.switch button{font-size:12px}
+ input,textarea,select{font-size:16px}
+.context{margin-bottom:10px}
+.brand b{font-size:19px}
+.brand{gap:8px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+button,select,input,textarea{min-width:0}
+.code-file-actions .text-btn{font-size:14px}
+.preview-grid>div,.board>section,.detail-grid>div,.gallery>*{min-width:0}
+.code-editor{min-width:0}
+.result a{display:block}
+@media(max-width:420px){nav button{font-size:11px}.brand em{font-size:13px}.stats>div{gap:6px}.row{flex-wrap:wrap}.name{min-width:100px}.row .pill{margin-left:auto}}
+
+/* Motion 4.1 — persistent tracks, direct manipulation, no waiting on animation. */
+:root{
+  --ease-out:cubic-bezier(.2,.78,.24,1);
+  --slide:cubic-bezier(.22,.75,.18,1);
+}
+nav,.switch{position:relative;isolation:isolate}
+@media(min-width:851px){html{scrollbar-gutter:stable both-edges}}
+nav{--pad:5px;--slots:4}
+.switch{--pad:3px;--slots:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:100%}
+.switch button{position:relative;white-space:nowrap}
+nav button,.switch button{z-index:1}
+nav .rail,.switch .rail{
+  pointer-events:none;position:absolute;z-index:0;
+  inset-block:var(--pad);left:var(--pad);
+  width:calc((100% - 2 * var(--pad) - (var(--slots) - 1) * 3px) / var(--slots));
+  transform:translateX(calc(var(--slot,0) * (100% + 3px)));
+  border-radius:40px;background:linear-gradient(170deg,#baff581e,#aaff510e);
+  box-shadow:inset 0 0 0 1px #b9ff5840,0 2px 12px #aaff5108;
+}
+nav .rail::after{
+  content:"";position:absolute;width:16px;height:2px;bottom:4px;left:calc(50% - 8px);
+  box-shadow:0 0 10px #aaff51;background:var(--green);border-radius:3px
+}
+nav button[aria-current],.switch button[aria-pressed=true]{background:transparent;box-shadow:none;color:var(--green)}
+nav button,.switch button{touch-action:manipulation}
+@media(max-width:850px){nav{width:min(100%,425px)}nav button{flex:1;min-width:0;width:auto}}
+@media(max-width:600px){nav{--pad:3px;width:100%}}
+@media(max-width:380px){.switch button{padding-inline:9px}}
+@media(prefers-reduced-motion:no-preference){
+  button,.switch button,nav button,.outline,.primary,.choice,.icon-btn{
+    transition:transform 200ms var(--ease-out),background-color 180ms ease,
+      color 180ms ease,border-color 190ms ease,box-shadow 210ms ease,opacity 140ms ease;
+  }
+  button svg,.row .tile,.exhibit .cover img,.exhibit .tile{
+    transition:transform 260ms var(--ease-out),color 180ms ease;
+  }
+  nav .rail,.switch .rail{transition:transform 320ms var(--slide)}
+  .switch .rail{transition-duration:260ms}
+  .overview .track i{animation:lab-meter 380ms var(--ease-out) both;transform-origin:left}
+  @media(hover:hover) and (pointer:fine){
+    .primary:hover,.outline:hover,.icon-btn:hover,.choice:hover{
+      transform:translateY(-1.5px);border-color:#adff5452;box-shadow:0 6px 16px #0003
+    }
+    .primary:hover{box-shadow:0 6px 23px #afff5226;border-color:var(--green)}
+    nav button:hover svg,.row:hover .tile{transform:translateY(-2px) scale(1.045)}
+    .exhibit:hover .cover img,.exhibit:hover .tile{transform:scale(1.035)}
+    .exhibit:hover{transform:translateY(-2px);border-color:#adff5440}
+  }
+  button:not(:disabled):active,.primary:not(:disabled):active,.outline:not(:disabled):active{
+    transform:scale(.967);transition-duration:85ms;transition-timing-function:ease-out
+  }
+  button.row:active,button.exhibit:active,button.choice:active{transform:scale(.992)}
+  button:not(:disabled):active svg{transform:scale(.94);transition-duration:80ms}
+  dialog[open]{animation:lab-dialog 215ms var(--ease-out)}
+  dialog[open]::backdrop{animation:lab-dim 185ms ease-out}
+  #toast.show{animation:lab-dim 140ms ease-out}
+  @keyframes lab-dialog{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:none}}
+  @keyframes lab-dim{from{opacity:0}to{opacity:1}}
+  @keyframes lab-meter{from{transform:scaleX(.88);opacity:.55}to{transform:scaleX(1);opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* HTML preview in both the editor and the saved result. */
+.code-file{flex-wrap:wrap}
+.code-file-meta{min-width:min(130px,100%);flex:1 1 130px}
+.code-file-actions{max-width:100%;gap:8px;align-items:center}
+.code-file-actions .open-html{
+  min-height:38px;padding:8px 12px;border:1px solid #adff5455;
+  color:var(--green);background:#adff5412;border-radius:10px;
+}
+.code-file-actions .open-html:hover{background:#adff5424;border-color:#adff5499}
+.code-file-actions .open-html span{font-size:16px}
+@media(max-width:560px){
+  .code-file-actions{width:100%;justify-content:flex-start}
+  .code-file-actions .open-html{min-height:44px}
+}
+
+</style>
+</head>
+<body data-mode="final">
+  <a class="skip" href="#app">Pular para o conteúdo</a>
+  <header><div class="bar">
+    <button class="brand" data-view="dash" aria-label="TAZZ IA Test Lab, início"><i></i><b>TAZZ<span> IA</span></b><em>Test Lab</em></button>
+    <nav aria-label="Menu principal" id="nav"></nav>
+    <div class="menu">
+      <button id="backup" class="outline" aria-label="Dados e backup" title="Dados e backup"></button>
+      <button id="versions" class="outline" aria-label="Trocar versão" title="Trocar versão"></button>
+    </div>
+  </div></header>
+  <main id="app" tabindex="-1" aria-live="polite">Carregando testes…</main>
+  <dialog id="modal" aria-labelledby="modalTitle"><form id="form">
+    <div class="modal-head"><div><p class="eyebrow" id="modalEyebrow"></p><h2 id="modalTitle"></h2></div>
+    <button type="button" class="icon-btn" id="closeModal" aria-label="Fechar">×</button></div>
+    <div id="fields"></div><div class="modal-foot"><button type="button" id="cancel" class="outline">Cancelar</button><button class="primary" id="save">Salvar</button></div>
+  </form></dialog>
+  <dialog id="options" aria-labelledby="optionsTitle"></dialog>
+  <input id="importFile" type="file" accept=".json" hidden>
+  <div id="toast" role="status"></div>
+  <script>
+'use strict';
+const Lab = (() => {
+  const fold = text => String(text ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const scored = r => r.score !== null && r.score !== undefined && String(r.score).trim() !== '' && Number.isFinite(Number(r.score));
+  const mean = rows => {
+    const valid = rows.filter(scored);
+    if (!valid.length) return null;
+    return Math.round(valid.reduce((n,r) => n + Number(r.score), 0) * 10 / valid.length) / 10;
+  };
+  function ranking(tests) {
+    const groups = new Map();
+    for (const t of tests) for (const r of t.runs) {
+      const key = fold(r.tool);
+      if (!groups.has(key)) groups.set(key,{name:r.tool.trim(), runs:[]});
+      groups.get(key).runs.push(r);
+    }
+    return [...groups.values()].map(g => ({
+      ...g, average:mean(g.runs), count:g.runs.filter(scored).length
+    })).sort((a,b) => (b.average ?? -1) - (a.average ?? -1) || a.name.localeCompare(b.name));
+  }
+  function pair(runs, first, second) {
+    const a = runs.find(r => r.id === first) || runs[0];
+    const others = runs.filter(r => r !== a);
+    const b = others.find(r => r.id === second) || others.find(r => fold(r.tool) === fold(a.tool)) || others[0];
+    return {a,b,delta:a && b && scored(a) && scored(b) ? Math.round((Number(b.score)-Number(a.score))*10)/10 : null};
+  }
+  const fileLimitMB = 15;
+  const fileLimitBytes = fileLimitMB * 1024 * 1024;
+  function validImage(url) {
+    const prefix = /^data:image\/(?:png|jpe?g|gif|webp);base64,/.exec(url);
+    if (!prefix) return false;
+    const length = url.length - prefix[0].length;
+    if (!length || length % 4 !== 0 || length > 4 * Math.ceil(fileLimitBytes / 3)) return false;
+    const padding = url.endsWith('==') ? 2 : url.endsWith('=') ? 1 : 0;
+    return length / 4 * 3 - padding <= fileLimitBytes &&
+      /^[A-Za-z0-9+/]+={0,2}$/.test(url.slice(prefix[0].length));
+  }
+  const validFiles = fs => fs == null || (Array.isArray(fs) && fs.every(f =>
+    f && typeof f.name === 'string' && /^[^\/\\\0\r\n]+\.(html?|css|js|mjs|cjs|java)$/i.test(f.name)
+    && typeof f.content === 'string' && new Blob([f.content]).size <= fileLimitBytes));
+  const text = s => s == null || typeof s === 'string';
+  const required = s => typeof s === 'string' && !!s.trim();
+  function validRun(r) {
+    return r && required(r.tool) && required(r.label) && validFiles(r.codeFiles) &&
+      [r.result,r.model,r.runPrompt,r.link,r.imageName,r.image].every(text) &&
+      (!r.image || validImage(r.image)) &&
+      (!r.link || /^https?:\/\//i.test(r.link)) &&
+      (r.score == null || r.score === '' || (['string','number'].includes(typeof r.score) &&
+       scored(r) && Number(r.score) >= 0 && Number(r.score) <= 100));
+  }
+  function restore(data, uid) {
+    if (![1,2].includes(data?.version) || !Array.isArray(data.tests)) throw Error('Formato de backup inválido.');
+    return data.tests.map((t,i) => {
+      if (!t || ![t.title,t.category,t.objective].every(required) || !text(t.prompt) ||
+        !['Planejado','Em andamento','Concluído'].includes(t.status) ||
+        !['Individual','Comparação'].includes(t.type) || !/^\d{4}-\d\d-\d\d$/.test(t.date) ||
+        !Number.isFinite(Date.parse(t.date)) || new Date(t.date).toISOString().slice(0,10)!==t.date ||
+        !validFiles(t.codeFiles) || !Array.isArray(t.runs) || !t.runs.every(validRun)) {
+        throw Error('Verifique os campos, notas e anexos do teste '+(i+1)+'.');
+      }
+      return {...t, id:uid(), demo:t.demo === true, runs:t.runs.map(r => ({...r,id:uid()}))};
+    });
+  }
+  function csv(source) {
+    const cell = v => {
+      let s = String(v ?? '');
+      if (/^\s*[=+@-]/.test(s)) s = "'"+s;
+      return '"'+s.replaceAll('"','""')+'"';
+    };
+    const rows = [['Teste','Data','Categoria','Status','Objetivo','Ferramenta','Modelo','Execução','Prompt','Nota','Resultado','Link']];
+    for (const t of source) for (const r of t.runs.length ? t.runs : [{}])
+      rows.push([t.title,t.date,t.category,t.status,t.objective,r.tool,r.model,r.label,r.runPrompt || t.prompt,r.score,r.result,r.link]);
+    return '\uFEFF'+rows.map(row => row.map(cell).join(';')).join('\r\n');
+  }
+  return {fold,scored,mean,ranking,pair,restore,csv,validFiles,fileLimitBytes,fileLimitMB};
+})();
+if (typeof module !== 'undefined') module.exports = Lab;
+
+</script>
+  <script>
+'use strict';
+const $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), key='tazz-test-lab-v1';
+const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const sample=[{id:'demo1',title:'Geração de interface futurista',category:'Design / UI',type:'Comparação',status:'Concluído',date:'2026-12-18',objective:'Avaliar fidelidade visual, composição e aderência ao briefing de uma interface futurista minimalista.',prompt:'Crie uma interface de dashboard com vidro fosco, fundo preto e detalhes verde neon.',demo:true,runs:[{id:'d1',tool:'ChatGPT',model:'Exemplo',label:'Prompt original',score:84,result:'Boa estrutura visual e hierarquia. Alguns detalhes do briefing foram omitidos.'},{id:'d2',tool:'ChatGPT',model:'Exemplo',label:'Prompt refinado',score:93,result:'Melhor consistência visual, contraste e organização dos elementos.'},{id:'d3',tool:'Gemini',model:'Exemplo',label:'Prompt original',score:81,result:'Composição equilibrada, porém o efeito de vidro ficou pouco evidente.'},{id:'d4',tool:'Gemini',model:'Exemplo',label:'Prompt refinado',score:88,result:'Evolução no contraste e na definição dos painéis.'}]},{id:'demo2',title:'Criação de landing page responsiva',category:'Código',type:'Individual',status:'Em andamento',date:'2026-12-17',objective:'Verificar a capacidade de gerar uma página funcional e responsiva.',prompt:'Crie uma landing page responsiva em HTML, CSS e JS.',demo:true,runs:[{id:'d5',tool:'Claude',model:'Exemplo',label:'Execução 1',score:91,result:'Código organizado, estrutura semântica e responsividade adequada.'}]},{id:'demo3',title:'Geração de imagens com referência',category:'Imagem',type:'Comparação',status:'Planejado',date:'2026-12-16',objective:'Medir fidelidade à referência e qualidade estética.',prompt:'',demo:true,runs:[]}];
+sample.push(
+  {id:'demo4',title:'Roteiro de vídeo para redes sociais',category:'Texto',type:'Comparação',status:'Concluído',date:'2026-12-15',demo:true,objective:'Comparar clareza e ritmo de roteiros de 30 segundos.',prompt:'Apresente uma dica de JavaScript em 30 segundos.',runs:[
+    {id:'d6',tool:'Claude',label:'Versão direta',score:86,result:'Abertura curta e exemplo claro.'},
+    {id:'d7',tool:'Gemini',label:'Versão narrativa',score:82,result:'Boa analogia, mas o roteiro passa do tempo.'}]},
+  {id:'demo5',title:'Revisão de código JavaScript',category:'Código',type:'Individual',status:'Em andamento',date:'2026-12-14',demo:true,objective:'Verificar se a explicação ajuda um iniciante.',runs:[
+    {id:'d8',tool:'Copilot',label:'Primeira revisão',score:79,result:'A correção funciona, mas faltam exemplos.'}]}
+);
+let tests=sample,db=null,legacy=null;
+try{legacy=JSON.parse(localStorage.getItem(key));if(Array.isArray(legacy))tests=legacy}catch{}
+function openDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB){reject(Error('IndexedDB indisponível'));return}let req=indexedDB.open('tazz-test-lab-storage',1);req.onupgradeneeded=()=>req.result.createObjectStore('workspace');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Banco bloqueado'))})}
+// Read the revision alongside the data. A stale tab must not overwrite a newer save.
+let revision=0;
+function dbRead(){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('workspace','readonly');
+    const store=tx.objectStore('workspace');
+    const data=store.get(key), rev=store.get(key+'-rev');
+    tx.oncomplete=()=>{ revision=rev.result??0; resolve(data.result) };
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+function dbWrite(value){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('workspace','readwrite');
+    const store=tx.objectStore('workspace');
+    const check=store.get(key+'-rev');
+    let conflict=false;
+    check.onsuccess=()=>{
+      if((check.result??0)!==revision){conflict=true;tx.abort();return}
+      store.put(value,key);
+      store.put(revision+1,key+'-rev');
+    };
+    tx.oncomplete=()=>{revision++;resolve()};
+    tx.onabort=()=>reject(conflict?Error('conflict'):tx.error);
+  });
+}
+let view='dash',selected=null,query='',filter='Todos',compareId=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeURL=v=>{try{let u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:''}catch{return ''}};
+const formatDate=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—';
+const getRuns=()=>tests.flatMap(t=>t.runs);
+const statusClass=s=>s==='Concluído'?'done':s==='Em andamento'?'running':'';
+const pill=s=>'<span class="pill '+statusClass(s)+'">'+esc(s)+'</span>';
+const avg=Lab.mean;
+const fileLimitLabel=Lab.fileLimitMB+' MB';
+const codeExt=/\.(html?|css|js|mjs|cjs|java)$/i;
+const codeLanguage=name=>{let ext=String(name).split('.').pop().toLowerCase();return ext==='html'||ext==='htm'?'HTML':ext==='css'?'CSS':ext==='java'?'Java':'JS'};
+const formatSize=n=>n<1024?n+' B':n<1024*1024?(n/1024).toFixed(1)+' KB':(n/(1024*1024)).toFixed(2)+' MB';
+const validCode=o=>o&&typeof o.name==='string'&&codeExt.test(o.name)&&typeof o.content==='string';
+const codesOf=o=>Array.isArray(o?.codeFiles)?o.codeFiles.filter(validCode):[];
+
+// Keep the submitted page inside an opaque-origin frame, even in a new tab.
+function isHtmlFile(file){
+  return !!file && /\.html?$/i.test(file.name) && typeof file.content==='string';
+}
+function previewButton(file,attrs){
+  return isHtmlFile(file)
+    ? '<button type="button" class="open-html" '+attrs+' aria-label="Abrir no navegador: '+esc(file.name)+'">Abrir no navegador <span aria-hidden="true">↗</span></button>'
+    : '';
+}
+function previewAsset(files,ref,type){
+  const path=String(ref||'').trim().replaceAll('\\','/');
+  if(!path || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(path))return null;
+  let name=path.split(/[?#]/)[0].split('/').pop();
+  try{name=decodeURIComponent(name)}catch{return null}
+  if(!(type==='css'?/\.css$/i:/\.(?:js|mjs|cjs)$/i).test(name))return null;
+  return files.find(f=>f.name===name) || files.find(f=>f.name.toLowerCase()===name.toLowerCase()) || null;
+}
+const previewPolicy="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+function buildPagePreview(file,files){
+  const meta='<meta http-equiv="Content-Security-Policy" content="'+previewPolicy+'">';
+  const doc=new DOMParser().parseFromString('<!doctype html>'+meta+file.content,'text/html');
+  const missing=new Set();
+  for(const element of doc.querySelectorAll('base,meta[http-equiv="refresh" i]'))element.remove();
+  for(const node of doc.querySelectorAll('link[rel~="stylesheet" i][href],script[src]')){
+    const css=node.localName==='link';
+    const attr=css?'href':'src';
+    const ref=node.getAttribute(attr);
+    if(/^data:/i.test(ref.trim()))continue;
+    const match=previewAsset(files,ref,css?'css':'js');
+    if(!match){
+      missing.add(ref.slice(0,100));
+      node.remove();
+      continue;
+    }
+    const mime=css?'text/css':'text/javascript';
+    node.removeAttribute('integrity');
+    node.setAttribute(attr,'data:'+mime+';charset=utf-8,'+encodeURIComponent(match.content));
+  }
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,missing:[...missing]};
+}
+function openHtml(file,files){
+  if(!isHtmlFile(file))return;
+  let tab=null;
+  try{
+    tab=window.open('about:blank','_blank');
+    if(tab)tab.opener=null;
+  }catch{tab=null}
+  try{
+    const preview=buildPagePreview(file,files);
+    const separate=tab&&!tab.closed;
+    const doc=separate?tab.document:document;
+    const host=doc.createElement(separate?'main':'dialog');
+    host.style.cssText='display:flex;flex-direction:column;background:#101514;color:#eff7ef;border:1px solid #26382f;border-radius:12px;box-sizing:border-box;overflow:hidden;padding:0;width:96vw;height:92dvh;max-height:96dvh;max-width:100vw;font:14px system-ui,sans-serif';
+    if(separate){
+      doc.title=file.name+' · TAZZ Test Lab';
+      const viewport=doc.createElement('meta');
+      viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';
+      doc.head.append(viewport);
+      doc.body.style.margin='0';
+      host.style.cssText+=';width:100%;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0';
+    }
+    const top=doc.createElement('div');
+    top.style.cssText='padding:10px 16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+    const label=doc.createElement('strong');
+    label.style.overflowWrap='anywhere';
+    label.textContent='TAZZ IA  /  '+file.name;
+    const close=doc.createElement('button');
+    close.type='button';
+    close.style.cssText='color:#adff54;background:#18261f;border:1px solid #45633d;border-radius:8px;padding:8px 13px;cursor:pointer';
+    close.textContent='Fechar prévia';
+    close.onclick=()=>separate?tab.close():host.close();
+    top.append(label,close);
+    if(preview.missing.length){
+      const warning=doc.createElement('small');
+      warning.style.cssText='flex-basis:100%;color:#ffda91;overflow-wrap:anywhere;max-height:60px;overflow:auto';
+      warning.textContent='Recursos externos ou ausentes: '+preview.missing.join(', ');
+      top.append(warning);
+    }
+    const frame=doc.createElement('iframe');
+    frame.title='Prévia de '+file.name;
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.referrerPolicy='no-referrer';
+    frame.style.cssText='background:white;display:block;flex:1;width:100%;min-height:0;border:0';
+    frame.srcdoc=preview.html;
+    host.append(top,frame);
+    doc.body.append(host);
+    if(!separate){
+      host.addEventListener('close',()=>host.remove(),{once:true});
+      host.showModal();
+    }
+  }catch{
+    if(tab&&!tab.closed)tab.close();
+    toast('Não foi possível abrir o HTML. Verifique o arquivo e tente novamente.');
+  }
+}
+
+function codeFileRow(f,actions){let lang=codeLanguage(f.name);return '<div class="code-file"><div class="code-file-icon '+lang.toLowerCase()+'">'+lang+'</div><div class="code-file-meta"><b>'+esc(f.name)+'</b><small>'+lang+' · '+formatSize(new Blob([f.content]).size)+'</small></div><div class="code-file-actions">'+actions+'</div></div>'}
+function codeList(owner,t,r){let fs=codesOf(owner);return fs.length?'<div class="code-section"><h3>Arquivos de código · '+fs.length+'</h3><div class="code-list">'+fs.map((f,i)=>{let attrs=' data-id="'+esc(t.id)+'" data-run="'+esc(r?.id||'')+'" data-file="'+i+'"';return codeFileRow(f,previewButton(f,'data-act="open-html"'+attrs)+'<button class="text-btn" data-act="view-code"'+attrs+'>Ver código</button><button class="text-btn" data-act="download-code"'+attrs+'>Baixar</button>')}).join('')+'</div></div>':''}
+function codeEditor(title,files){let entries=codesOf({codeFiles:files}).map(f=>({...f})),pending=false;
+let container=document.createElement('section');container.className='code-editor';
+container.innerHTML='<label>'+esc(title)+'</label><div class="code-drop" tabindex="0"><strong>Anexe os arquivos do projeto</strong><p class="hint">HTML, CSS, JavaScript e Java · até '+fileLimitLabel+' por arquivo</p><button type="button" class="outline choose-code">＋ Adicionar arquivos</button><input class="code-input" type="file" accept=".html,.htm,.css,.js,.mjs,.cjs,.java" multiple hidden></div><details class="code-paste"><summary>Colar código manualmente</summary><label for="pasteName">Nome do arquivo</label><input id="pasteName" class="paste-filename" placeholder="index.html, style.css, app.js..."><label for="pasteSource">Conteúdo</label><textarea id="pasteSource" class="paste-source" placeholder="Cole o código aqui..."></textarea><button class="outline add-pasted" type="button">Adicionar código</button></details><div class="code-list"></div>';
+$('#fields').append(container);
+let list=container.querySelector('.code-list'),drop=container.querySelector('.code-drop'),input=container.querySelector('.code-input');
+function refresh(){list.innerHTML=entries.length?entries.map((f,i)=>codeFileRow(f,previewButton(f,'data-preview-index="'+i+'"')+'<button type="button" class="text-btn danger" data-remove-code="'+i+'">Remover</button>')).join(''):'<p class="hint">Nenhum arquivo de código anexado.</p>'}
+function add(name,content){name=String(name).trim();if(!Lab.validFiles([{name,content:''}])){toast('Use arquivos .html, .css, .js ou .java.');return false}if(new Blob([content]).size>Lab.fileLimitBytes){toast('Cada arquivo deve ter até '+fileLimitLabel+'.');return false}entries.push({name,content});refresh();return true}
+async function addFiles(fileList){if(pending)return;pending=true;try{for(let file of fileList){if(!codeExt.test(file.name)){toast('Formato inválido em '+file.name+'. Use HTML, CSS, JavaScript ou Java.');continue}if(file.size>Lab.fileLimitBytes){toast(file.name+' excede o limite de '+fileLimitLabel+' por arquivo.');continue}try{add(file.name,await file.text())}catch{toast('Não foi possível ler '+file.name)}}}finally{pending=false;input.value=''}}
+container.querySelector('.choose-code').onclick=()=>input.click();input.onchange=()=>addFiles([...input.files]);drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');addFiles([...e.dataTransfer.files])};
+list.onclick=e=>{
+ const open=e.target.closest('[data-preview-index]');
+ if(open){
+   if(pending){toast('Aguarde a leitura dos arquivos.');return}
+   openHtml(entries[Number(open.dataset.previewIndex)],entries);
+   return;
+ }
+ let b=e.target.closest('[data-remove-code]');if(b){entries.splice(Number(b.dataset.removeCode),1);refresh()}};
+container.querySelector('.add-pasted').onclick=()=>{let n=container.querySelector('.paste-filename'),c=container.querySelector('.paste-source');if(!c.value.trim()){toast('Cole o código antes de adicionar.');return}if(add(n.value,c.value)){n.value='';c.value='';toast('Código adicionado.')}};
+refresh();return {get draft(){return !!container.querySelector('.paste-source').value.trim()},get files(){return entries},get busy(){return pending}}}
+function downloadCode(f){let url=URL.createObjectURL(new Blob([f.content],{type:'text/plain;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function showCode(f){let d=document.createElement('dialog');d.className='code-viewer';d.innerHTML='<div class="section-head"><div><p class="eyebrow">'+codeLanguage(f.name)+'</p><h2>'+esc(f.name)+'</h2><span class="hint">'+formatSize(new Blob([f.content]).size)+' · '+f.content.split('\n').length+' linhas</span></div><button class="icon-btn close-code" aria-label="Fechar código">×</button></div><pre><code></code></pre><p class="hint code-truncated" hidden>Prévia limitada às primeiras 100 mil posições. Baixe para ver o arquivo completo.</p><div class="actions"><button class="outline copy-code">Copiar código</button><button class="primary download-code">Baixar arquivo</button></div>';
+d.querySelector('code').textContent=f.content.slice(0,100000);if(f.content.length>100000)d.querySelector('.code-truncated').hidden=false;d.querySelector('.close-code').onclick=()=>d.close();d.querySelector('.download-code').onclick=()=>downloadCode(f);d.querySelector('.copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(f.content);toast('Código copiado.')}catch{toast('Não foi possível copiar automaticamente. Selecione o texto ou baixe o arquivo.')}};document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()}
+function resultCard(r,t,editing=true){return '<article class="result"><div class="result-head"><div><b>'+esc(r.label)+'</b><div class="hint">'+esc(r.tool)+(r.model?' · '+esc(r.model):'')+'</div></div><span class="score">'+(r.score!==''&&r.score!=null?esc(r.score)+'/100':'—')+'</span></div>'+(r.result?'<p>'+esc(r.result)+'</p>':'')+(r.image&&/^data:image\/(png|jpe?g|webp|gif);base64,/.test(r.image)?'<div class="evidence-image"><button class="image-button" data-act="zoom" data-id="'+t.id+'" data-run="'+r.id+'" aria-label="Ampliar evidência"><img alt="Evidência de '+esc(r.label)+'" src="'+esc(r.image)+'"></button></div><div class="evidence-caption"><span>'+esc(r.imageName||'Imagem do resultado')+'</span><button class="text-btn" data-act="zoom" data-id="'+t.id+'" data-run="'+r.id+'">Ampliar</button></div>':'')+(safeURL(r.link)?'<a href="'+esc(safeURL(r.link))+'" target="_blank" rel="noopener noreferrer">Abrir evidência ↗</a>':'')+codeList(r,t,r)+(r.runPrompt?'<details><summary class="hint">Prompt utilizado</summary><p>'+esc(r.runPrompt)+'</p></details>':'')+(editing?'<div class="actions"><button class="outline" data-act="edit-run" data-id="'+t.id+'" data-run="'+r.id+'">Editar</button><button class="text-btn danger" data-act="delete-run" data-id="'+t.id+'" data-run="'+r.id+'">Excluir</button></div>':'')+'</article>'}
+function groups(t,editing=true){let m=new Map;t.runs.forEach(r=>{let k=Lab.fold(r.tool);if(!m.has(k))m.set(k,[]);m.get(k).push(r)});return m.size?[...m.values()].map(rs=>'<section class="glass panel group"><div class="section-head"><h3>'+esc(rs[0].tool)+'</h3><span class="pill">'+rs.length+' execuções · '+(avg(rs)===null?'sem nota':'média '+avg(rs)+'/100')+'</span></div><div class="preview-grid">'+rs.map(r=>resultCard(r,t,editing)).join('')+'</div></section>').join(''):'<div class="empty">Adicione a primeira execução para começar a comparar os resultados.</div>'}
+function detail(t){return '<div class="detail-top"><button class="text-btn" data-view="tests">‹ Meus testes</button></div>'+title(t.title,'<button class="primary" data-act="add-run" data-id="'+t.id+'">＋ Registrar resultado</button>')+'<div class="actions" style="margin:0 0 20px">'+pill(t.status)+'<span class="hint">'+esc(t.category)+' · '+esc(t.type)+' · '+formatDate(t.date)+'</span>'+action('duplicate','Duplicar estrutura',t.id)+(t.runs.length>1?action('pair','Comparar',t.id):'')+(t.demo?'<span class="pill demo">Exemplo fictício</span>':'')+'<button class="outline" data-act="edit" data-id="'+t.id+'">Editar teste</button><button class="text-btn danger" data-act="delete" data-id="'+t.id+'">Excluir teste</button></div><div class="detail-grid"><section class="glass"><h3>Objetivo</h3><p>'+esc(t.objective)+'</p></section><section class="glass"><h3>Prompt / metodologia</h3><p>'+esc(t.prompt||'Não definido.')+'</p></section></div>'+(codesOf(t).length?'<section class="glass test-code">'+codeList(t,t)+'</section>':'')+'<div class="section-head"><h2>Resultados por ferramenta</h2><span class="pill">'+t.runs.length+' execuções</span></div>'+groups(t) +chart([t])}
+function openTest(t){$('#save').disabled=false;$('#form').onpaste=null;$('#modalTitle').textContent=t?'Editar teste':'Novo teste';$('#modalEyebrow').textContent=t?.demo?'EXEMPLO FICTÍCIO':'MEUS DADOS';let opt=(xs,sel)=>xs.map(x=>'<option '+(x===sel?'selected':'')+'>'+x+'</option>').join('');$('#fields').innerHTML='<label for="title">Nome do teste</label><input id="title" name="title" required maxlength="120" placeholder="Ex.: Geração de imagem por referência" value="'+esc(t?.title)+'"><div class="field-row"><div><label for="category">Categoria</label><input id="category" name="category" required list="categories" value="'+esc(t?.category)+'" placeholder="Imagem, código, texto..."><datalist id="categories"><option>Imagem</option><option>Código</option><option>Design / UI</option><option>Texto</option><option>Vídeo</option><option>Áudio</option><option>Automação</option></datalist></div><div><label for="date">Data</label><input id="date" name="date" type="date" required value="'+esc(t?.date||today())+'"></div></div><div class="field-row"><div><label for="type">Tipo</label><select id="type" name="type">'+opt(['Individual','Comparação'],t?.type)+'</select></div><div><label for="status">Status</label><select id="status" name="status">'+opt(['Planejado','Em andamento','Concluído'],t?.status)+'</select></div></div><label for="objective">Objetivo</label><textarea id="objective" name="objective" required placeholder="O que pretende avaliar?">'+esc(t?.objective)+'</textarea><label for="prompt">Prompt / metodologia</label><textarea id="prompt" name="prompt" placeholder="Instruções, condições e critérios do teste">'+esc(t?.prompt)+'</textarea>';let code=codeEditor('Arquivos de referência (opcional)',codesOf(t));$('#form').onsubmit=async e=>{e.preventDefault();if(code.busy){toast('Aguarde a leitura dos arquivos.');return}if(code.draft){toast('Clique em Adicionar código antes de salvar.');return}let d=Object.fromEntries(new FormData(e.target));if(![d.title,d.category,d.objective].every(v=>v.trim())){toast('Preencha nome, categoria e objetivo.');return}let n={...t,...d,edited:Date.now(),id:t?.id||uid(),runs:t?.runs||[],codeFiles:code.files};if(await save(tests.filter(x=>x.id!==n.id).concat(n))){modal.close();selected=n.id;go('detail');toast('Teste salvo.')}};modal.showModal();modal.scrollTop=0}
+function openRun(t,r){$('#save').disabled=false;$('#modalTitle').textContent=r?'Editar resultado':'Registrar resultado';$('#modalEyebrow').textContent=(t.demo?'Exemplo fictício · ':'')+t.title;$('#fields').innerHTML='<div class="field-row"><div><label for="tool">Ferramenta / IA</label><input id="tool" name="tool" required list="ais" value="'+esc(r?.tool)+'" placeholder="ChatGPT, Gemini..."><datalist id="ais">'+[...new Set(['ChatGPT','Gemini','Claude','Copilot','Midjourney','Grok',...getRuns().map(x=>x.tool)])].map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist></div><div><label for="model">Modelo / versão</label><input id="model" name="model" value="'+esc(r?.model)+'" placeholder="Opcional"></div></div><div class="field-row"><div><label for="label">Nome da execução</label><input id="label" name="label" required value="'+esc(r?.label||'Execução '+(t.runs.length+1))+'"></div><div><label for="score">Nota (0–100)</label><input id="score" name="score" type="number" min="0" max="100" step="1" value="'+esc(r?.score)+'" placeholder="Opcional"></div></div><label for="result">Resultado / avaliação</label><textarea id="result" name="result" placeholder="Descreva o resultado, pontos fortes e falhas.">'+esc(r?.result)+'</textarea><label for="runPrompt">Prompt específico (opcional)</label><textarea id="runPrompt" name="runPrompt" placeholder="Registre a variação do prompt">'+esc(r?.runPrompt)+'</textarea><label for="link">Link da evidência (opcional)</label><input id="link" name="link" type="url" value="'+esc(r?.link)+'" placeholder="https://..."><label for="image">Print / imagem do resultado (opcional)</label><div class="evidence-drop" id="drop" tabindex="0" aria-label="Área de envio de imagem"><strong>Cole um print da tela ou envie uma imagem</strong><p class="hint">Ctrl + V, arraste um arquivo ou escolha uma imagem. PNG, JPG, WEBP ou GIF · até '+fileLimitLabel+'.</p><div class="evidence-actions"><button class="outline" type="button" id="chooseImage">Escolher imagem</button><button class="outline" type="button" id="pasteImage">Colar print</button><button class="outline" type="button" id="captureImage">Capturar tela</button></div><input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden><div id="evidencePreview" class="evidence-preview"></div></div>';let image=r?.image||'',imageName=r?.imageName||'',busy=false;let code=codeEditor('Arquivos de código do resultado (opcional)',codesOf(r));
+function preview(){let el=$('#evidencePreview');el.innerHTML=image?'<img src="'+esc(image)+'" alt="Prévia da evidência"><small>'+esc(imageName||'Imagem do resultado')+'</small><button type="button" class="text-btn danger" id="removeEvidence">Remover imagem</button>':'';$('#removeEvidence')?.addEventListener('click',()=>{image='';imageName='';preview()})}
+async function attach(file){if(!file)return;if(file.size>Lab.fileLimitBytes||!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){toast('Use PNG, JPEG, WEBP ou GIF de até '+fileLimitLabel+'.');return}busy=true;$('#save').disabled=true;try{image=await new Promise((resolve,reject)=>{let fr=new FileReader;fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(file)});imageName=file.name||'Print da tela.png';preview()}catch{toast('Não foi possível ler a imagem.')}finally{busy=false;$('#save').disabled=false}}
+preview();let drop=$('#drop');$('#chooseImage').onclick=()=>$('#image').click();$('#image').onchange=e=>{attach(e.target.files[0]);e.target.value=''};
+$('#pasteImage').onclick=async()=>{try{if(!navigator.clipboard?.read)throw Error();let items=await navigator.clipboard.read();for(let item of items){let mime=item.types.find(t=>/^image\/(png|jpeg|webp|gif)$/.test(t));if(mime){let blob=await item.getType(mime);await attach(new File([blob],'Print da tela.'+(mime.split('/')[1]==='jpeg'?'jpg':mime.split('/')[1]),{type:mime}));return}}toast('Nenhuma imagem na área de transferência.')}catch{drop.focus();toast('Use Ctrl + V para colar o print.')}};
+$('#captureImage').onclick=async()=>{let stream;try{if(!navigator.mediaDevices?.getDisplayMedia){toast('Captura direta indisponível. Use Win + Shift + S e cole o print.');return}stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});let video=document.createElement('video');video.srcObject=stream;video.muted=true;await video.play();if(!video.videoWidth||!video.videoHeight)await new Promise(resolve=>video.addEventListener('loadedmetadata',resolve,{once:true}));let canvas=document.createElement('canvas');let scale=Math.min(1,3840/video.videoWidth,2160/video.videoHeight);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);stream.getTracks().forEach(t=>t.stop());stream=null;let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(blob&&blob.size>Lab.fileLimitBytes)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));if(blob)await attach(new File([blob],'Print da tela.'+(blob.type==='image/png'?'png':'jpg'),{type:blob.type}));else toast('Não foi possível capturar a imagem.')}catch{toast('Captura cancelada ou indisponível. Use Win + Shift + S e Ctrl + V.')}finally{stream?.getTracks().forEach(t=>t.stop())}};
+$('#form').onpaste=e=>{let item=[...e.clipboardData.items].find(i=>i.kind==='file'&&i.type.startsWith('image/'));if(item){e.preventDefault();attach(item.getAsFile())}};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');attach(e.dataTransfer.files[0])};
+$('#form').onsubmit=async e=>{e.preventDefault();if(busy||code.busy){toast('Aguarde a leitura dos arquivos.');return}if(code.draft){toast('Clique em Adicionar código antes de salvar.');return}let d=Object.fromEntries(new FormData(e.target));if(d.link&&!safeURL(d.link)){toast('Use um link HTTP ou HTTPS.');return}let n={...d,id:r?.id||uid(),image,imageName,codeFiles:code.files};if(n.link)n.link=safeURL(n.link);n.tool=n.tool.trim();if(!n.label.trim()){toast('Dê um nome à execução.');return}if(!n.image&&!n.link&&!n.result.trim()&&!n.codeFiles.length&&!Lab.scored(n)){toast('Inclua uma nota, comentário, link ou anexo.');return}if(!n.tool){toast('Informe a ferramenta.');return}let next=tests.map(x=>x.id===t.id?{...x,edited:Date.now(),status:x.status==='Planejado'?'Em andamento':x.status,runs:r?x.runs.map(a=>a.id===r.id?n:a):[...x.runs,n]}:x);if(await save(next)){modal.close();selected=t.id;go('detail');toast('Resultado salvo.')}};modal.showModal();modal.scrollTop=0}
+
+const icons={
+ dash:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ tests:'M9 3h6 M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3 M8 14h8',
+ compare:'M4 5h6v14H4z M14 5h6v14h-6z',
+ tools:'M9 2h6v5h5v10h-5v5H9v-5H4V7h5z M9 10h6v4H9z',
+ plus:'M12 5v14 M5 12h14', backup:'M4 5a8 3 0 0 0 16 0a8 3 0 0 0-16 0v14a8 3 0 0 0 16 0V5 M4 12a8 3 0 0 0 16 0',
+ layers:'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5',
+ star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+ pulse:'M2 12h5l3-9 4 18 3-9h5', code:'M7 6l-6 6 6 6 M17 6l6 6-6 6 M14 4l-4 16',
+ image:'M3 4h18v16H3z M3 17l6-6 5 5 3-3 4 4 M16 8h.5v.5H16z',
+ text:'M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h3', clock:'M12 3a9 9 0 1 0 .01 0 M12 7v5l3 2',
+ search:'M10 3a7 7 0 1 0 .01 0 M15 15l6 6', chart:'M4 20v-7 M12 20V4 M20 20V9',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5', check:'M4 12l5 5L20 6'
+};
+const icon = n => '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[n]+'"/></svg>';
+const modes={final:'Integrada',dev:'Dev sênior',ux:'UI/UX',web:'Web design'};
+let mode=document.body.dataset.mode,layout='list',scope='real',all=[],loaded=false;
+let first='',second='',category='',sort='recent',undo=null,toolFilter='',saving=false;
+const options=$('#options');
+const statuses=['Planejado','Em andamento','Concluído'];
+const score=n=>n==null?'—':Number(n).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const roll=source=>source.flatMap(t=>t.runs);
+const sourceKey='tazz-test-lab-v1';
+const kind=t=>({imagem:'image',codigo:'code',texto:'text','design / ui':'layers',video:'image'}[Lab.fold(t.category)]||'tests');
+const symbol=t=>'<i class="tile '+kind(t)+'">'+icon(kind(t))+'</i>';
+const opt=(v,l,sel)=>'<option value="'+esc(v)+'" '+(v===sel?'selected':'')+'>'+esc(l)+'</option>';
+const action=(a,title,id='',cls='outline')=>'<button class="'+cls+'" data-act="'+a+'" data-id="'+esc(id)+'">'+title+'</button>';
+const empty=s=>'<div class="empty">'+s+'</div>';
+const newButton=action('new',icon('plus')+'Novo teste','','primary');
+const toolMatches=(t,name)=>t.runs.some(r=>Lab.fold(r.tool)===Lab.fold(name));
+const scopeName=()=>scope==='demo'?'Exemplos fictícios':'Meus dados';
+function setScope(s){
+ scope=s;
+ tests=all.filter(t=>Boolean(t.demo)===(s==='demo'));
+ query=category=toolFilter=first=second='';
+ filter='Todos';
+ compareId=null;
+}
+function order(items){
+ return [...items].sort((a,b)=>b.date.localeCompare(a.date)||(b.edited||0)-(a.edited||0));
+}
+function toast(msg){
+ const el=$('#toast')||document.createElement('div');el.id='toast';el.setAttribute('role','status');
+ (document.querySelector('dialog[open]:last-of-type')||document.querySelector('dialog[open]')||document.body).append(el);
+ el.textContent=msg; el.classList.add('show');
+ clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),4500);
+}
+async function initialize(){
+ try{
+   db=await openDB();
+   all=(await dbRead())??legacy??sample;
+ }catch{
+   db=null; all=legacy??sample;
+ }
+ if(!Array.isArray(all)) all=[];
+ layout=({dev:'ledger',ux:'board',web:'gallery',final:'list'})[mode];
+ setScope(all.length && all.every(t=>t.demo)?'demo':'real');
+ loaded=true;
+ go('dash');
+ if(!db)toast('Armazenamento limitado neste navegador. Faça backups frequentes.');
+}
+async function persist(next){
+ if(saving)return false;
+ saving=true;
+ try{
+   if(db)await dbWrite(next);
+   else localStorage.setItem(sourceKey,JSON.stringify(next));
+   all=next;
+   return true;
+ }catch(err){
+   if(err?.message==='conflict'){toast('Outra aba salvou alterações. Copie seu rascunho e recarregue antes de editar.');return false}
+   toast('Falha ao gravar. Verifique o espaço disponível e faça um backup.');
+   return false;
+ }finally{saving=false}
+}
+async function save(next){
+ const added=next.some(t=>!t.demo);
+ if(!await persist([...all.filter(t=>!tests.includes(t)),...next]))return false;
+ undo=null;setScope(added?'real':scope);
+ return true;
+}
+const sections = [['dash','Visão geral'],['tests','Testes'],['compare','Comparar'],['tools','Ferramentas']];
+const scopes = [['real','Meus dados'],['demo','Exemplos fictícios']];
+const rail = '<i class="rail" aria-hidden="true"></i>';
+function updateRail(group, key, attr, value){
+  const buttons = [...group.querySelectorAll('button')];
+  const index = buttons.findIndex(button => button.dataset[key] === value);
+  if(index < 0) return;
+  group.style.setProperty('--slot', String(index));
+  buttons.forEach((button,i)=>{
+    if(attr === 'aria-current'){
+      if(i === index) button.setAttribute(attr,'page');
+      else button.removeAttribute(attr);
+    }else button.setAttribute(attr,String(i === index));
+  });
+}
+function nav(){
+  const bar = $('#nav');
+  if(!bar.firstElementChild){
+    bar.innerHTML = rail + sections.map(([v,l]) =>
+      '<button data-view="'+v+'">'+icon(v)+'<span>'+l+'</span></button>').join('');
+    $('#backup').innerHTML=icon('backup')+'<span>Backup</span>';
+    $('#versions').innerHTML=icon('layers')+'<span></span>';
+    app.innerHTML='<div class="context"><div class="switch" role="group" aria-label="Conjunto de dados">'+rail+
+      scopes.map(([k,l])=>'<button data-act="scope" data-id="'+k+'">'+l+'</button>').join('')+
+      '</div><div id="undo-area"></div></div><div id="view-content"></div>';
+  }
+  $('#versions span').textContent=modes[mode];
+  $('#undo-area').innerHTML=undo?action('undo','Desfazer exclusão','','text-btn'):'';
+  updateRail(bar,'view','aria-current',view==='detail'?'tests':view);
+  updateRail($('.switch'),'id','aria-pressed',scope);
+}
+function title(h,buttons=newButton){
+ return '<div class="heading"><h1>'+esc(h)+'</h1><div class="buttons">'+buttons+'</div></div>';
+}
+function stats(){
+ const rs=roll(tests), groups=Lab.ranking(tests);
+ const items=[['tests','Testes',tests.length],['pulse','Execuções',rs.length],['layers','Ferramentas',groups.length],['star','Nota média',score(Lab.mean(rs))]];
+ return '<section class="stats" aria-label="Indicadores">'+items.map(([i,name,n])=>'<div><i class="tile '+i+'">'+icon(i)+'</i><div><span>'+name+'</span><strong>'+n+(i==='star'&&n!=='—'?'<small> / 100</small>':'')+'</strong></div></div>').join('')+'</section>';
+}
+function chart(source){
+ const groups=Lab.ranking(source);
+ return '<section class="panel ranking"><h2>'+icon('chart')+'Média por ferramenta</h2>'+
+ (groups.length?groups.map(g=>'<div class="rank"><div><b>'+esc(g.name)+'</b><span>'+score(g.average)+'</span></div><div class="track"><i style="width:'+(g.average??0)+'%"></i></div><small>'+g.count+' de '+g.runs.length+' com nota</small></div>').join('')+
+ '<p class="hint">Cada execução avaliada tem o mesmo peso. A escala vai de 0 a 100.</p>':empty('Registre uma execução para ver o desempenho.'))+'</section>';
+}
+function row(t){
+ return '<button class="row" data-act="detail" data-id="'+t.id+'">'+symbol(t)+'<span class="name"><b>'+esc(t.title)+'</b><small>'+esc(t.category)+' · '+t.runs.length+' '+(t.runs.length===1?'execução':'execuções')+'</small></span>'+pill(t.status)+'<time>'+formatDate(t.date)+'</time></button>';
+}
+function list(xs){return xs.length?xs.map(row).join(''):empty('Nenhum teste por aqui. '+newButton)}
+function board(xs){
+ return '<div class="board">'+statuses.map(s=>{
+ const ts=xs.filter(t=>t.status===s);
+ return '<section class="panel"><div class="section-head">'+pill(s)+'<b>'+ts.length+'</b></div>'+ts.map(t=>'<article>'+symbol(t)+action('detail',esc(t.title),t.id,'link-title')+'<p>'+esc(t.objective)+'</p><small>'+t.runs.length+' execuções</small><div class="actions">'+action('add-run','Registrar',t.id)+action('edit','Editar',t.id,'text-btn')+(s!=='Concluído'?action('advance',s==='Planejado'?'Iniciar':'Concluir',t.id,'text-btn'):'')+'</div></article>').join('')+(!ts.length?empty('Sem testes nesta etapa.'):'')+'</section>'
+ }).join('')+'</div>';
+}
+function gallery(xs){
+ return '<div class="gallery">'+xs.map(t=>{
+ const r=t.runs.find(r=>r.image);
+ return '<button data-act="detail" data-id="'+t.id+'" class="panel exhibit"><div class="cover '+kind(t)+'">'+(r?'<img src="'+esc(r.image)+'" alt="'+esc(r.label)+'">':symbol(t))+'</div><div class="cap"><small>'+esc(t.category)+'</small><h3>'+esc(t.title)+'</h3>'+pill(t.status)+'</div></button>'
+ }).join('')+'</div>';
+}
+function ledger(xs){
+ return '<div class="panel scroll"><table><thead><tr><th>Teste</th><th>Ferramenta</th><th>Modelo</th><th>Execução</th><th>Nota</th><th>Arquivos</th></tr></thead><tbody>'+xs.map(t=>(t.runs.length?t.runs:[{}]).map(r=>'<tr><td>'+action('detail',esc(t.title),t.id,'text-btn')+'</td><td>'+esc(r.tool||'—')+'</td><td>'+esc(r.model||'—')+'</td><td>'+esc(r.label||'—')+'</td><td>'+score(Lab.scored(r)?r.score:null)+'</td><td>'+codesOf(r).length+'</td></tr>').join('')).join('')+'</tbody></table></div>';
+}
+function dashboard(){
+ const xs=order(tests), top=xs.find(t=>t.runs.length>=2);
+ const main='<div class="overview"><section class="panel recent"><div class="section-head"><h2>'+icon('clock')+'Testes recentes</h2><button class="text-btn" data-view="tests">Ver todos</button></div>'+list(xs.slice(0,5))+'</section>'+chart(xs)+'</div>';
+ let content=main;
+ if(mode==='dev')content=ledger(xs)+chart(xs);
+ if(mode==='ux')content=board(xs);
+ if(mode==='web')content=gallery(xs)+chart(xs);
+ return '<section class="hero"><canvas aria-hidden="true"></canvas>'+title(({dev:'Registro de execuções',ux:'Fluxo de testes',web:'Galeria de testes',final:'Visão geral'})[mode],(mode==='dev'?action('csv',icon('download')+'CSV'):'')+newButton)+'</section>'+stats()+content+
+ (top?'<div class="panel quick"><div class="section-head"><h2>'+icon('compare')+'Comparação recente</h2>'+action('pair','Comparar resultados',top.id,'text-btn')+'</div><h3>'+esc(top.title)+'</h3>'+pairView(top,false)+'</div>':'');
+}
+function searchRows(){
+ const xs=order(tests).filter(t=>(filter==='Todos'||t.status===filter)&&(!category||category===t.category)&&(!toolFilter||toolMatches(t,toolFilter))&&Lab.fold([t.title,t.category,t.prompt,t.objective,...t.runs.flatMap(r=>[r.tool,r.model,r.label,r.result])].join(' ')).includes(Lab.fold(query)));
+ if(sort==='name')xs.sort((a,b)=>a.title.localeCompare(b.title,'pt-BR'));
+ if(sort==='score')xs.sort((a,b)=>(Lab.mean(b.runs)??-1)-(Lab.mean(a.runs)??-1));
+ return !xs.length?empty('Nenhum teste encontrado. '+action('clear','Limpar filtros','','text-btn')):layout==='board'?board(xs):layout==='gallery'?gallery(xs):layout==='ledger'?ledger(xs):'<div class="panel">'+list(xs)+'</div>';
+}
+function listPage(){
+ return title('Meus testes')+'<div class="toolbar"><input id="search" type="search" placeholder="Buscar teste, prompt ou IA" aria-label="Buscar" value="'+esc(query)+'">'+
+ [['filter','Status',['Todos',...statuses],filter],['category','Categoria',['',...new Set(tests.map(t=>t.category))],category],['toolFilter','Ferramenta',['',...Lab.ranking(tests).map(g=>g.name)],toolFilter]].map(([id,label,values,sel])=>'<select id="'+id+'" aria-label="'+label+'">'+values.map(x=>opt(x,x||label,sel)).join('')+'</select>').join('')+
+ '<select id="sort" aria-label="Ordenar">'+[['recent','Recentes'],['name','Nome'],['score','Maior nota']].map(([k,v])=>opt(k,v,sort)).join('')+'</select><select id="layout" aria-label="Visualização">'+[['list','Lista'],['board','Quadro'],['gallery','Galeria'],['ledger','Tabela']].map(([k,v])=>opt(k,v,layout)).join('')+'</select></div><div id="cards">'+searchRows()+'</div>';
+}
+
+function pairView(t,interactive){
+ const {a,b,delta}=Lab.pair(t.runs,interactive?first:'',interactive?second:'');
+ if(!b)return empty('Registre duas execuções para comparar. '+action('add-run','Registrar resultado',t.id));
+ if(interactive){first=a.id;second=b.id}
+ function column(r,label){
+  const selector=interactive?'<label>Resultado '+label+'<select id="side'+label+'">'+t.runs.filter(x=>label==='A'||x!==a).map(x=>opt(x.id,(t.runs.indexOf(x)+1)+'. '+x.tool+' · '+x.label+(x.model?' · '+x.model:''),r.id)).join('')+'</select></label>':'';
+  return '<div>'+selector+resultCard(r,t,false)+'</div>';
+ }
+ return '<div class="preview-grid">'+column(a,'A')+column(b,'B')+'</div><div class="delta">'+(delta===null?'Dê uma nota a cada execução para calcular a diferença.':delta===0?'As duas execuções têm a mesma nota.':'Diferença de B em relação a A <b>'+(delta>0?'+':'')+score(delta)+' pontos</b>')+'</div>';
+}
+function comparison(){
+ const xs=order(tests);
+ const t=xs.find(t=>t.id===compareId)||xs.find(t=>t.runs.length>1)||xs[0];
+ if(!t)return title('Comparar')+empty('Crie seu primeiro teste para comparar execuções.');
+ compareId=t.id;
+ return title('Comparar',action('csv',icon('download')+'Exportar CSV'))+
+ '<div class="panel compare"><label>Experimento<select id="compareSelect">'+xs.map(x=>opt(x.id,x.title+' · '+x.runs.length+' execuções',t.id)).join('')+'</select></label><p>'+esc(t.objective)+'</p>'+pairView(t,true)+action('detail','Abrir teste',t.id)+'</div><div class="detail-grid"><div><h3>Neste teste</h3>'+chart([t])+'</div><div><h3>Todos os testes</h3>'+chart(xs)+'</div></div>';
+}
+function toolsPage(){
+ const data=Lab.ranking(tests);
+ return title('Ferramentas',action('csv','Exportar CSV'))+(data.length?'<div class="gallery">'+data.map(g=>'<div class="panel"><h2>'+esc(g.name)+'</h2><p>'+g.count+' de '+g.runs.length+' com nota · Média '+score(g.average)+'</p><p>'+esc([...new Set(g.runs.map(r=>r.model).filter(Boolean))].join(' · '))+'</p><button class="outline" data-act="tool-tests" data-tool="'+esc(g.name)+'">Ver testes</button></div>').join('')+'</div>':empty('As ferramentas aparecem ao registrar resultados.'));
+}
+function drawWave(){
+ const c=$('.hero canvas');
+ if(!c||!c.clientWidth)return;
+ const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);
+ c.width=w*d;c.height=h*d;
+ const ctx=c.getContext('2d');if(!ctx)return;
+ ctx.scale(d,d);
+ const grad=ctx.createLinearGradient(0,0,w,0);
+ grad.addColorStop(0,'rgba(55,208,147,0)');grad.addColorStop(.35,'rgba(39,217,156,.38)');
+ grad.addColorStop(.65,'rgba(167,255,53,.78)');grad.addColorStop(1,'rgba(139,245,87,0)');
+ ctx.strokeStyle=grad;
+ for(let j=0;j<54;j++){
+   const z=j/53;ctx.beginPath();ctx.globalAlpha=.25+.65*Math.pow(Math.cos(z*4),2);ctx.lineWidth=.85;
+   for(let x=0;x<=w;x+=2){
+     const u=x/w, y=h*(.49+.29*Math.sin(u*8.7+z*2.5)+.12*Math.cos(u*15-z*3)+(z-.5)*.24);
+     ctx.lineTo(x,y);
+   }
+   ctx.stroke();
+ }
+}
+let lastFrame=null, entrance=null;
+function revealContent(node,axis,offset){
+  entrance?.cancel();
+  entrance=null;
+  if(!node?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  entrance=node.animate([
+    {opacity:0.55,transform:'translate'+axis+'('+offset+'px)'},
+    {opacity:1,transform:'translate'+axis+'(0px)'}
+  ],{duration:220,easing:'cubic-bezier(.2,.78,.24,1)'});
+}
+function render(change=''){
+  const t=tests.find(x=>x.id===selected);
+  if(view==='detail'&&!t)view='tests';
+  nav();
+  const panel=$('#view-content');
+  const next={view,scope,mode,selected,tab:sections.findIndex(([name])=>name===(view==='detail'?'tests':view))};
+  panel.innerHTML=({dash:dashboard,tests:listPage,detail:()=>detail(t),compare:comparison,tools:toolsPage}[view])();
+  if(view==='dash')drawWave();
+  if(lastFrame){
+    const direction=Math.sign(next.tab-lastFrame.tab);
+    if(direction)revealContent(panel,'X',direction*9);
+    else if(next.view!==lastFrame.view || next.scope!==lastFrame.scope || next.mode!==lastFrame.mode || (view==='detail'&&next.selected!==lastFrame.selected))
+      revealContent(panel,'Y',6);
+    else if(change)revealContent(view==='tests'?$('#cards'):$('.compare .preview-grid'),'Y',4);
+  }
+  lastFrame=next;
+}
+function go(v){
+  const keepFocus=document.activeElement?.closest?.('#nav, .switch');
+  view=v; render();window.scrollTo(0,0);
+  if(!keepFocus)app.focus({preventScroll:true});
+}
+app.addEventListener('input',e=>{
+ if(e.target.id==='search'){query=e.target.value;$('#cards').innerHTML=searchRows()}
+});
+app.addEventListener('change',e=>{
+ const {id,value}=e.target;
+ switch(id){
+ case 'filter':filter=value;break;
+ case 'toolFilter':toolFilter=value;break;
+ case 'category':category=value;break;
+ case 'sort':sort=value;break;
+ case 'layout':layout=value;break;
+ case 'compareSelect':compareId=value;first=second='';break;
+ case 'sideA':first=value;second='';break;
+ case 'sideB':second=value;break;
+ default:return;
+ }
+ render(id);$('#'+id)?.focus({preventScroll:true});
+});
+window.addEventListener('resize',drawWave);
+function showOptions(label,body){
+ options.innerHTML='<div class="section-head"><h2 id="optionsTitle">'+label+'</h2><button class="icon-btn" aria-label="Fechar" data-act="close">×</button></div>'+body;
+ if(!options.open)options.showModal();
+}
+function download(data,type,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function backup(){
+ download(JSON.stringify({version:2,tests:all},null,2),'application/json','tazz-test-lab-'+today()+'.json');
+}
+$('#versions').onclick=()=>showOptions('Versões do Test Lab',Object.entries(modes).map(([v,l],i)=>action('mode','<b>'+l+'</b><small>'+['Painel e todas as visualizações','Registro técnico e exportação','Quadro por etapa','Galeria de evidências'][i]+'</small>',v,'choice '+(mode===v?'chosen':''))).join(''));
+$('#backup').onclick=()=>showOptions('Dados e backup','<p>Os testes ficam neste navegador. O backup JSON inclui os dois conjuntos de dados e os anexos.</p><div class="actions">'+action('export','Exportar JSON','','primary')+action('import','Importar JSON')+action('csv','CSV da seleção')+'</div><p class="hint">O CSV contém os resultados de “'+scopeName()+'” sem os anexos.</p>'+(all.some(t=>t.demo)?action('clear-demo','Remover exemplos','','text-btn danger'):''));
+let incoming;
+$('#importFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+   incoming=Lab.restore(JSON.parse(await file.text()),uid);
+   showOptions('Restaurar backup','<p>'+incoming.length+' testes no arquivo e '+all.length+' no navegador. Mesclar mantém os atuais e pode gerar duplicatas.</p><div class="actions">'+action('merge','Mesclar','','primary')+action('replace','Substituir tudo')+action('close','Cancelar')+'</div>');
+ }catch(err){toast(err instanceof SyntaxError?'JSON inválido. Seus dados foram mantidos.':err.message)}
+};
+async function removeItems(next){
+ const previous=all;
+ if(await persist(next)){
+  undo=previous;
+  setScope(scope==='demo'&&!all.some(t=>t.demo)?'real':scope);
+  go(view==='detail'&&!tests.some(t=>t.id===selected)?'tests':view);
+  toast('Exclusão concluída. Você pode desfazer até a próxima alteração.');
+ }
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-view],[data-act]');
+ if(!b||!loaded||saving)return;
+ const {act,id,run,tool}=b.dataset;
+ const t=tests.find(x=>x.id===id);
+ if(b.dataset.view){
+   if(b.dataset.view==='tests'){query=toolFilter=category='';filter='Todos'}
+   go(b.dataset.view);return;
+ }
+ if(act==='scope'){setScope(id);go(view==='detail'?'tests':view);return}
+ if(act==='mode'){
+   mode=id;document.body.dataset.mode=mode;
+   layout=({dev:'ledger',ux:'board',web:'gallery',final:'list'})[mode];
+   options.close();go('dash');return;
+ }
+ if(act==='close'){options.close();return}
+ if(act==='export'){backup();options.close();return}
+ if(act==='import'){$('#importFile').click();return}
+ if(act==='csv'){
+   download(Lab.csv(tests),'text/csv;charset=utf-8','tazz-'+scope+'-'+today()+'.csv');
+   options.close();return;
+ }
+ if(act==='merge'||act==='replace'){
+   if(!incoming)return;
+   if(act==='replace'&&!confirm('Substituir todos os testes e anexos locais? Exporte um backup antes de continuar.'))return;
+   if(await persist(act==='merge'?[...all,...incoming]:incoming)){
+     undo=null;incoming=null;options.close();setScope(all.some(x=>!x.demo)?'real':all.length?'demo':'real');go('dash');toast('Backup restaurado.');
+   }return;
+ }
+ if(act==='undo'&&undo){
+   if(await persist(undo)){undo=null;setScope(scope);go('dash');toast('Exclusão desfeita.')}return;
+ }
+ if(act==='clear-demo'){
+   if(confirm('Excluir os testes de exemplo e suas alterações?')){options.close();await removeItems(all.filter(x=>!x.demo))}
+   return;
+ }
+ if(act==='clear'){setScope(scope);go('tests');return}
+ if(act==='new'){openTest();return}
+ if(act==='tool-tests'){setScope(scope);toolFilter=tool;go('tests');return}
+ if(!t)return;
+ if(act==='pair'){compareId=id;first=second='';go('compare');return}
+ if(act==='detail'){selected=id;go('detail');return}
+ if(act==='edit'){openTest(t);return}
+ if(act==='advance'&&t.status!=='Concluído'){
+   const status=t.status==='Planejado'?'Em andamento':'Concluído';
+   if(await persist(all.map(x=>x===t?{...t,status,edited:Date.now()}:x))){
+     undo=null;tests=all.filter(x=>!!x.demo===(scope==='demo'));render();toast('Etapa atualizada.');
+   }
+   return;
+ }
+ if(act==='add-run'){openRun(t);return}
+ if(act==='edit-run'){openRun(t,t.runs.find(x=>x.id===run));return}
+ if(act==='duplicate'){
+   const next={...t,id:uid(),title:(t.title+' (cópia)').slice(0,120),demo:false,status:'Planejado',date:today(),edited:Date.now(),runs:[]};
+   if(await persist([...all,next])){undo=null;setScope('real');selected=next.id;go('detail');toast('Estrutura copiada para Meus dados, sem as execuções.')}return;
+ }
+ if(act==='delete'&&confirm('Excluir teste e resultados?'))await removeItems(all.filter(x=>x.id!==id));
+ if(act==='delete-run'&&confirm('Excluir esta execução?'))await removeItems(all.map(x=>x.id===id?{...x,runs:x.runs.filter(r=>r.id!==run)}:x));
+ if(act==='open-html'){
+   const owner=run?t.runs.find(x=>x.id===run):t;
+   const files=codesOf(owner);
+   openHtml(files[Number(b.dataset.file)],files);
+   return;
+ }
+ if(act==='view-code'||act==='download-code'){
+   const owner=run?t.runs.find(x=>x.id===run):t;
+   const f=codesOf(owner)[Number(b.dataset.file)];
+   if(f)act==='view-code'?showCode(f):downloadCode(f);
+ }
+ if(act==='zoom'){
+   const r=t.runs.find(x=>x.id===run);
+   if(!r?.image)return;
+   const d=document.createElement('dialog');
+   d.className='image-viewer';
+   d.innerHTML='<div class="section-head"><h3>'+esc(r.label)+'</h3><button class="icon-btn" aria-label="Fechar imagem">×</button></div><img alt="Evidência ampliada" src="'+esc(r.image)+'"><a download="'+esc(r.imageName||'evidencia.png')+'" href="'+esc(r.image)+'">Baixar imagem</a>';
+   document.body.append(d);d.querySelector('button').onclick=()=>d.close();
+   d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ }
+});
+$('#cancel').onclick=$('#closeModal').onclick=()=>modal.close();
+
+initialize();
+
+</script>
+</body>
+</html>

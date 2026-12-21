@@ -31,10 +31,20 @@ test('Importação descarta a operação inteira com nota, data ou arquivo invá
  for(const bad of [{runs:[{...runs[0],score:101}]},{date:'2026-02-30'},{codeFiles:[{name:'a.exe',content:''}]},{runs:[{...runs[0],image:'data:text/html,invalid'}]}])
  assert.throws(()=>Lab.restore({version:1,tests:[experiment,{...experiment,...bad}]},()=>1));
 });
-test('Anexos aceitam 5 MiB e rejeitam o byte extra',()=>{
- const f={name:'test.js',content:'a'.repeat(5242880)};
- assert.ok(Lab.validFiles([f]));
+test('Código aceita 15 MiB por arquivo e rejeita o byte extra em UTF-8',()=>{
+ const limit=15*1024*1024;
+ const f={name:'index.html',content:'á'.repeat(limit/2)};
+ assert.equal(Lab.fileLimitBytes,limit);
+ assert.ok(Lab.validFiles([f,{name:'style.css',content:'body{}'}]));
  assert.ok(!Lab.validFiles([{...f,content:f.content+'1'}]));
+});
+test('O backup aceita imagens de 15 MiB e rejeita o byte extra',()=>{
+ const restore=image=>Lab.restore({version:2,tests:[{...experiment,runs:[{...runs[0],image}]}]},()=>1);
+ const data='data:image/png;base64,'+'A'.repeat(15*1024*1024/3*4);
+ assert.equal(restore(data)[0].runs[0].image,data);
+ assert.throws(()=>restore(data+'AA=='));
+ assert.throws(()=>restore('data:image/png;base64,Y==='));
+ assert.ok(restore('data:image/webp;base64,YQ=='));
 });
 test('CSV protege células e preserva aspas',()=>{
  assert.ok(Lab.csv([{...experiment,title:'=1+"2"'}]).includes('"\u0027=1+""2"""'));
