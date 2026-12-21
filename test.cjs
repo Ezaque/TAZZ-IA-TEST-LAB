@@ -108,3 +108,34 @@ function checkMotion(assert,source,Lab) {
 test('O indicador acompanha a aba e respeita a redução de movimento',()=>{
  checkMotion(assert,fs.readFileSync('app.js','utf8'),Lab);
 });
+
+function previewTools(){
+  const el={dataset:{mode:'final'},addEventListener(){}};
+  const doc={body:el,querySelector:()=>el,addEventListener(){}};
+  const source=fs.readFileSync('app.js','utf8').replace(/initialize\(\);\s*$/,'');
+  return new Function('window','document','Lab',source+
+    '\nreturn {previewAsset,isHtmlFile,codeList,openHtml};')(el,doc,Lab);
+}
+test('Só HTML e HTM têm ação de abrir, sem perder código e download',()=>{
+  const {codeList,isHtmlFile}=previewTools();
+  const files=['site.HTML','pagina.htm','a.css','app.js','Teste.java'].map(name=>({name,content:'ok'}));
+  assert.deepEqual(files.map(isHtmlFile),[true,true,false,false,false]);
+  const t={id:'t',codeFiles:files},r={id:'r',codeFiles:files};
+  for(const card of [codeList(t,t),codeList(r,t,r)]){
+    assert.equal(card.match(/data-act="open-html"/g).length,2);
+    assert.equal(card.match(/data-act="view-code"/g).length,5);
+    assert.equal(card.match(/data-act="download-code"/g).length,5);
+  }
+});
+test('O vínculo de recursos respeita o conjunto anexado, caminhos e extensão',()=>{
+  const {previewAsset}=previewTools();
+  const css={name:'meu estilo.css',content:'body{}'};
+  const js={name:'script.js',content:'1'};
+  const fs=[css,js];
+  assert.equal(previewAsset(fs,'./css/meu%20estilo.css?v=3','css'),css);
+  assert.equal(previewAsset(fs,'/js/SCRIPT.js#x','js'),js);
+  assert.equal(previewAsset(fs,'https://example.org/script.js','js'),null);
+  assert.equal(previewAsset(fs,'//example.org/script.js','js'),null);
+  assert.equal(previewAsset(fs,'script.js','css'),null);
+  assert.equal(previewAsset([css],'script.js','js'),null);
+});

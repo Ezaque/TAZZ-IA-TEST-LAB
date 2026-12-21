@@ -317,3 +317,18 @@ nav button,.switch button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* HTML preview in both the editor and the saved result. */
+.code-file{flex-wrap:wrap}
+.code-file-meta{min-width:min(130px,100%);flex:1 1 130px}
+.code-file-actions{max-width:100%;gap:8px;align-items:center}
+.code-file-actions .open-html{
+  min-height:38px;padding:8px 12px;border:1px solid #adff5455;
+  color:var(--green);background:#adff5412;border-radius:10px;
+}
+.code-file-actions .open-html:hover{background:#adff5424;border-color:#adff5499}
+.code-file-actions .open-html span{font-size:16px}
+@media(max-width:560px){
+  .code-file-actions{width:100%;justify-content:flex-start}
+  .code-file-actions .open-html{min-height:44px}
+}

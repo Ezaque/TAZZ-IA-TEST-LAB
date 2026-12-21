@@ -53,18 +53,122 @@ const codeLanguage=name=>{let ext=String(name).split('.').pop().toLowerCase();re
 const formatSize=n=>n<1024?n+' B':n<1024*1024?(n/1024).toFixed(1)+' KB':(n/(1024*1024)).toFixed(2)+' MB';
 const validCode=o=>o&&typeof o.name==='string'&&codeExt.test(o.name)&&typeof o.content==='string';
 const codesOf=o=>Array.isArray(o?.codeFiles)?o.codeFiles.filter(validCode):[];
+
+// Keep the submitted page inside an opaque-origin frame, even in a new tab.
+function isHtmlFile(file){
+  return !!file && /\.html?$/i.test(file.name) && typeof file.content==='string';
+}
+function previewButton(file,attrs){
+  return isHtmlFile(file)
+    ? '<button type="button" class="open-html" '+attrs+' aria-label="Abrir no navegador: '+esc(file.name)+'">Abrir no navegador <span aria-hidden="true">↗</span></button>'
+    : '';
+}
+function previewAsset(files,ref,type){
+  const path=String(ref||'').trim().replaceAll('\\','/');
+  if(!path || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(path))return null;
+  let name=path.split(/[?#]/)[0].split('/').pop();
+  try{name=decodeURIComponent(name)}catch{return null}
+  if(!(type==='css'?/\.css$/i:/\.(?:js|mjs|cjs)$/i).test(name))return null;
+  return files.find(f=>f.name===name) || files.find(f=>f.name.toLowerCase()===name.toLowerCase()) || null;
+}
+const previewPolicy="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline' data:; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+function buildPagePreview(file,files){
+  const meta='<meta http-equiv="Content-Security-Policy" content="'+previewPolicy+'">';
+  const doc=new DOMParser().parseFromString('<!doctype html>'+meta+file.content,'text/html');
+  const missing=new Set();
+  for(const element of doc.querySelectorAll('base,meta[http-equiv="refresh" i]'))element.remove();
+  for(const node of doc.querySelectorAll('link[rel~="stylesheet" i][href],script[src]')){
+    const css=node.localName==='link';
+    const attr=css?'href':'src';
+    const ref=node.getAttribute(attr);
+    if(/^data:/i.test(ref.trim()))continue;
+    const match=previewAsset(files,ref,css?'css':'js');
+    if(!match){
+      missing.add(ref.slice(0,100));
+      node.remove();
+      continue;
+    }
+    const mime=css?'text/css':'text/javascript';
+    node.removeAttribute('integrity');
+    node.setAttribute(attr,'data:'+mime+';charset=utf-8,'+encodeURIComponent(match.content));
+  }
+  return {html:'<!doctype html>'+doc.documentElement.outerHTML,missing:[...missing]};
+}
+function openHtml(file,files){
+  if(!isHtmlFile(file))return;
+  let tab=null;
+  try{
+    tab=window.open('about:blank','_blank');
+    if(tab)tab.opener=null;
+  }catch{tab=null}
+  try{
+    const preview=buildPagePreview(file,files);
+    const separate=tab&&!tab.closed;
+    const doc=separate?tab.document:document;
+    const host=doc.createElement(separate?'main':'dialog');
+    host.style.cssText='display:flex;flex-direction:column;background:#101514;color:#eff7ef;border:1px solid #26382f;border-radius:12px;box-sizing:border-box;overflow:hidden;padding:0;width:96vw;height:92dvh;max-height:96dvh;max-width:100vw;font:14px system-ui,sans-serif';
+    if(separate){
+      doc.title=file.name+' · TAZZ Test Lab';
+      const viewport=doc.createElement('meta');
+      viewport.name='viewport';viewport.content='width=device-width, initial-scale=1';
+      doc.head.append(viewport);
+      doc.body.style.margin='0';
+      host.style.cssText+=';width:100%;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0';
+    }
+    const top=doc.createElement('div');
+    top.style.cssText='padding:10px 16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap';
+    const label=doc.createElement('strong');
+    label.style.overflowWrap='anywhere';
+    label.textContent='TAZZ IA  /  '+file.name;
+    const close=doc.createElement('button');
+    close.type='button';
+    close.style.cssText='color:#adff54;background:#18261f;border:1px solid #45633d;border-radius:8px;padding:8px 13px;cursor:pointer';
+    close.textContent='Fechar prévia';
+    close.onclick=()=>separate?tab.close():host.close();
+    top.append(label,close);
+    if(preview.missing.length){
+      const warning=doc.createElement('small');
+      warning.style.cssText='flex-basis:100%;color:#ffda91;overflow-wrap:anywhere;max-height:60px;overflow:auto';
+      warning.textContent='Recursos externos ou ausentes: '+preview.missing.join(', ');
+      top.append(warning);
+    }
+    const frame=doc.createElement('iframe');
+    frame.title='Prévia de '+file.name;
+    frame.setAttribute('sandbox','allow-scripts');
+    frame.referrerPolicy='no-referrer';
+    frame.style.cssText='background:white;display:block;flex:1;width:100%;min-height:0;border:0';
+    frame.srcdoc=preview.html;
+    host.append(top,frame);
+    doc.body.append(host);
+    if(!separate){
+      host.addEventListener('close',()=>host.remove(),{once:true});
+      host.showModal();
+    }
+  }catch{
+    if(tab&&!tab.closed)tab.close();
+    toast('Não foi possível abrir o HTML. Verifique o arquivo e tente novamente.');
+  }
+}
+
 function codeFileRow(f,actions){let lang=codeLanguage(f.name);return '<div class="code-file"><div class="code-file-icon '+lang.toLowerCase()+'">'+lang+'</div><div class="code-file-meta"><b>'+esc(f.name)+'</b><small>'+lang+' · '+formatSize(new Blob([f.content]).size)+'</small></div><div class="code-file-actions">'+actions+'</div></div>'}
-function codeList(owner,t,r){let fs=codesOf(owner);return fs.length?'<div class="code-section"><h3>Arquivos de código · '+fs.length+'</h3><div class="code-list">'+fs.map((f,i)=>{let attrs=' data-id="'+esc(t.id)+'" data-run="'+esc(r?.id||'')+'" data-file="'+i+'"';return codeFileRow(f,'<button class="text-btn" data-act="view-code"'+attrs+'>Visualizar</button><button class="text-btn" data-act="download-code"'+attrs+'>Baixar</button>')}).join('')+'</div></div>':''}
+function codeList(owner,t,r){let fs=codesOf(owner);return fs.length?'<div class="code-section"><h3>Arquivos de código · '+fs.length+'</h3><div class="code-list">'+fs.map((f,i)=>{let attrs=' data-id="'+esc(t.id)+'" data-run="'+esc(r?.id||'')+'" data-file="'+i+'"';return codeFileRow(f,previewButton(f,'data-act="open-html"'+attrs)+'<button class="text-btn" data-act="view-code"'+attrs+'>Ver código</button><button class="text-btn" data-act="download-code"'+attrs+'>Baixar</button>')}).join('')+'</div></div>':''}
 function codeEditor(title,files){let entries=codesOf({codeFiles:files}).map(f=>({...f})),pending=false;
 let container=document.createElement('section');container.className='code-editor';
 container.innerHTML='<label>'+esc(title)+'</label><div class="code-drop" tabindex="0"><strong>Anexe os arquivos do projeto</strong><p class="hint">HTML, CSS, JavaScript e Java · até 5 MB por arquivo</p><button type="button" class="outline choose-code">＋ Adicionar arquivos</button><input class="code-input" type="file" accept=".html,.htm,.css,.js,.mjs,.cjs,.java" multiple hidden></div><details class="code-paste"><summary>Colar código manualmente</summary><label for="pasteName">Nome do arquivo</label><input id="pasteName" class="paste-filename" placeholder="index.html, style.css, app.js..."><label for="pasteSource">Conteúdo</label><textarea id="pasteSource" class="paste-source" placeholder="Cole o código aqui..."></textarea><button class="outline add-pasted" type="button">Adicionar código</button></details><div class="code-list"></div>';
 $('#fields').append(container);
 let list=container.querySelector('.code-list'),drop=container.querySelector('.code-drop'),input=container.querySelector('.code-input');
-function refresh(){list.innerHTML=entries.length?entries.map((f,i)=>codeFileRow(f,'<button type="button" class="text-btn danger" data-remove-code="'+i+'">Remover</button>')).join(''):'<p class="hint">Nenhum arquivo de código anexado.</p>'}
+function refresh(){list.innerHTML=entries.length?entries.map((f,i)=>codeFileRow(f,previewButton(f,'data-preview-index="'+i+'"')+'<button type="button" class="text-btn danger" data-remove-code="'+i+'">Remover</button>')).join(''):'<p class="hint">Nenhum arquivo de código anexado.</p>'}
 function add(name,content){name=String(name).trim();if(!Lab.validFiles([{name,content:''}])){toast('Use arquivos .html, .css, .js ou .java.');return false}if(new Blob([content]).size>codeLimit){toast('Cada arquivo deve ter até 5 MB.');return false}entries.push({name,content});refresh();return true}
 async function addFiles(fileList){if(pending)return;pending=true;try{for(let file of fileList){if(!codeExt.test(file.name)||file.size>codeLimit){toast('Arquivo ignorado: '+file.name+' (formato ou tamanho inválido).');continue}try{add(file.name,await file.text())}catch{toast('Não foi possível ler '+file.name)}}}finally{pending=false;input.value=''}}
 container.querySelector('.choose-code').onclick=()=>input.click();input.onchange=()=>addFiles([...input.files]);drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');addFiles([...e.dataTransfer.files])};
-list.onclick=e=>{let b=e.target.closest('[data-remove-code]');if(b){entries.splice(Number(b.dataset.removeCode),1);refresh()}};
+list.onclick=e=>{
+ const open=e.target.closest('[data-preview-index]');
+ if(open){
+   if(pending){toast('Aguarde a leitura dos arquivos.');return}
+   openHtml(entries[Number(open.dataset.previewIndex)],entries);
+   return;
+ }
+ let b=e.target.closest('[data-remove-code]');if(b){entries.splice(Number(b.dataset.removeCode),1);refresh()}};
 container.querySelector('.add-pasted').onclick=()=>{let n=container.querySelector('.paste-filename'),c=container.querySelector('.paste-source');if(!c.value.trim()){toast('Cole o código antes de adicionar.');return}if(add(n.value,c.value)){n.value='';c.value='';toast('Código adicionado.')}};
 refresh();return {get draft(){return !!container.querySelector('.paste-source').value.trim()},get files(){return entries},get busy(){return pending}}}
 function downloadCode(f){let url=URL.createObjectURL(new Blob([f.content],{type:'text/plain;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
@@ -433,6 +537,12 @@ document.addEventListener('click',async e=>{
  }
  if(act==='delete'&&confirm('Excluir teste e resultados?'))await removeItems(all.filter(x=>x.id!==id));
  if(act==='delete-run'&&confirm('Excluir esta execução?'))await removeItems(all.map(x=>x.id===id?{...x,runs:x.runs.filter(r=>r.id!==run)}:x));
+ if(act==='open-html'){
+   const owner=run?t.runs.find(x=>x.id===run):t;
+   const files=codesOf(owner);
+   openHtml(files[Number(b.dataset.file)],files);
+   return;
+ }
  if(act==='view-code'||act==='download-code'){
    const owner=run?t.runs.find(x=>x.id===run):t;
    const f=codesOf(owner)[Number(b.dataset.file)];
